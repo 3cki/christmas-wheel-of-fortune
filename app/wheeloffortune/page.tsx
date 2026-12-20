@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Button, useDisclosure } from "@nextui-org/react";
+import { Button, useDisclosure } from "@heroui/react";
 import {
   ArrowsPointingOutIcon,
   ArrowsPointingInIcon,
@@ -29,7 +29,7 @@ export default function WheelOfFortune() {
 
   return (
     <FullScreen handle={fullScreen}>
-      <div className="h-screen flex flex-col items-center justify-between screen bg-gradient-to-b from-indigo-800 to-sky-700">
+      <div className="h-screen flex flex-col items-center justify-between screen bg-linear-to-b from-indigo-800 to-sky-700">
         <header className="w-full flex items-center justify-end gap-4 p-4">
           <InfoModal />
           <Button

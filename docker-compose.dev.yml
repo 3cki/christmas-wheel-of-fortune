@@ -6,7 +6,11 @@ services:
       dockerfile: dev.dockerfile
     volumes:
       - .:/app
+      # Keep the container's own node_modules instead of the host's
+      - /app/node_modules
     container_name: spinthewheelapp
+    env_file:
+      - path: .env.local
+        required: false
     ports:
       - 3000:3000
-

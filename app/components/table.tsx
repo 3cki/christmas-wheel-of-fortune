@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useMemo } from "react";
-import { Button, Input } from "@nextui-org/react";
+import { Button, Input } from "@heroui/react";
 import { TrashIcon, MinusIcon, PlusIcon } from "@heroicons/react/24/solid";
 import { Participant, useGameStore } from "@/app/state/game-store";
 import clsx from "clsx";

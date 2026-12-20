@@ -21,11 +21,27 @@ function calculateHaversineDistance(
   return Math.round(R * c); // Distance in meters
 }
 
+// Google place IDs are URL-safe base64-like strings.
+const PLACE_ID_PATTERN = /^[A-Za-z0-9_-]{1,512}$/;
+
+function placeDetailsUrl(placeId: string, apiKey: string): string {
+  const url = new URL("https://maps.googleapis.com/maps/api/place/details/json");
+  url.searchParams.set("place_id", placeId);
+  url.searchParams.set("fields", "geometry,name");
+  url.searchParams.set("key", apiKey);
+  return url.toString();
+}
+
 export async function POST(request: NextRequest) {
   try {
     const { placeId1, placeId2 } = await request.json();
 
-    if (!placeId1 || !placeId2) {
+    if (
+      typeof placeId1 !== "string" ||
+      typeof placeId2 !== "string" ||
+      !PLACE_ID_PATTERN.test(placeId1) ||
+      !PLACE_ID_PATTERN.test(placeId2)
+    ) {
       return NextResponse.json(
         { error: "Both place IDs are required" },
         { status: 400 }
@@ -42,12 +58,8 @@ export async function POST(request: NextRequest) {
 
     // Fetch place details for both places
     const [place1Response, place2Response] = await Promise.all([
-      fetch(
-        `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId1}&fields=geometry,name&key=${apiKey}`
-      ),
-      fetch(
-        `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId2}&fields=geometry,name&key=${apiKey}`
-      ),
+      fetch(placeDetailsUrl(placeId1, apiKey)),
+      fetch(placeDetailsUrl(placeId2, apiKey)),
     ]);
 
     const [place1Data, place2Data] = await Promise.all([
