@@ -62,7 +62,7 @@ Deploys run from GitHub Actions (`.github/workflows/ci.yml`): every PR from this
 One-time setup:
 
 1. **Vercel project:** create a project (no Git connection needed) and note its project ID and your team ID (Project → Settings → General).
-2. **Storage:** in the project's *Storage* tab add a **Neon** Postgres database (sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`) and a **Blob** store (sets `BLOB_READ_WRITE_TOKEN`).
+2. **Storage:** in the project's *Storage* tab add a **Neon** Postgres database (sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`) and a **Blob** store (sets `BLOB_STORE_ID`; private stores are fine, the app serves their images to signed-in users).
 3. **Environment variables** in the project: `ADMIN_PASSWORD`, `AUTH_SECRET` (`openssl rand -base64 32`), and optionally `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` and `GOOGLE_CREDENTIALS_JSON`.
 4. **GitHub** (repository → Settings → Secrets and variables → Actions):
    - secret `VERCEL_TOKEN`: create one at vercel.com/account/tokens

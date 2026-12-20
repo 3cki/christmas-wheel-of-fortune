@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Button, Input } from "@heroui/react";
-import { upload } from "@vercel/blob/client";
+import { uploadPresigned } from "@vercel/blob/client";
 
 /** URL input with an upload button (Vercel Blob) and a small preview. */
 export function ImageField({
@@ -22,12 +22,19 @@ export function ImageField({
     setBusy(true);
     setError(null);
     try {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const blob = await upload(`wheel/${safeName}`, file, {
-        access: "public",
+      const info = await fetch("/api/upload").then((r) => r.json());
+      if (!info.configured) throw new Error("Bild-Upload ist nicht eingerichtet.");
+      const ext = (file.name.match(/\.[a-zA-Z0-9]{1,5}$/)?.[0] ?? "").toLowerCase();
+      const base = file.name
+        .replace(/\.[^.]*$/, "")
+        .replace(/[^a-zA-Z0-9_-]/g, "_")
+        .slice(0, 40);
+      const pathname = `wheel/${crypto.randomUUID()}-${base}${ext}`;
+      const blob = await uploadPresigned(pathname, file, {
+        access: info.access,
         handleUploadUrl: "/api/upload",
       });
-      onChange(blob.url);
+      onChange(info.access === "public" ? blob.url : `/api/blob/${blob.pathname}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload fehlgeschlagen");
     } finally {

@@ -30,7 +30,7 @@ See `.env.example`.
 
 - `DATABASE_URL` (pooled is fine, the client uses `prepare: false`); `DATABASE_URL_UNPOOLED` is preferred for migrations.
 - `ADMIN_PASSWORD` + `AUTH_SECRET`: single admin login. `lib/auth-token.ts` signs an HMAC cookie (Web Crypto, used by `proxy.ts` and the server).
-- `BLOB_READ_WRITE_TOKEN`: admin image uploads go browser → Vercel Blob via `/api/upload` (`handleUpload`).
+- `BLOB_STORE_ID` (OIDC, newer stores) or `BLOB_READ_WRITE_TOKEN`: admin image uploads go browser → Vercel Blob with presigned URLs (`uploadPresigned` + `handleUploadPresigned`/`issueSignedToken` in `/api/upload`). Stores are private by default: images are then saved as `/api/blob/<pathname>` and streamed to signed-in users; `BLOB_ACCESS=public` stores the public URL instead (`lib/blob.ts`).
 - `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`: Maps JS + Places in the browser (`useGoogleMapsLoaded` in `app/components/providers/google-maps-provider.tsx`) and Places Details in `/api/distance`.
 - `GOOGLE_CREDENTIALS_JSON` (raw or base64 service account JSON, `lib/google.ts`) for `/api/translate` and `/api/tts`; falls back to Application Default Credentials.
 
