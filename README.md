@@ -66,7 +66,7 @@ One-time setup:
 3. **Environment variables** in the project: `ADMIN_PASSWORD`, `AUTH_SECRET` (`openssl rand -base64 32`), and optionally `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` and `GOOGLE_CREDENTIALS_JSON`.
 4. **GitHub** (repository → Settings → Secrets and variables → Actions):
    - secret `VERCEL_TOKEN`: create one at vercel.com/account/tokens
-   - variables `VERCEL_ORG_ID` (team ID, `team_…`) and `VERCEL_PROJECT_ID` (`prj_…`)
+   - `VERCEL_ORG_ID` (team ID, `team_…`) and `VERCEL_PROJECT_ID` (`prj_…`), as variables or secrets
    - optional secret `DATABASE_URL`: the database used for migrations. If unset, the workflow uses the production database URL pulled from Vercel, which works unless the variable is marked *sensitive* there.
 5. Push to `main` (or re-run the workflow). Until the secrets exist the deploy jobs are skipped with a notice and CI still passes.
 
