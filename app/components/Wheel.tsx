@@ -1,11 +1,11 @@
 "use client";
 
 import styles from "./Wheel.module.css";
-import { WHEEL_CONFIG } from "@/app/config/constants";
-import { WHEEL_SLICES, SliceConfig } from "@/app/config/wheel-config";
+import type { WheelSlice as WheelSliceData } from "@/lib/game-types";
 import { useWheelSpin } from "@/app/hooks/use-wheel-spin";
-import FaceImageSrc from "@/public/img/face.png";
-import Image from "next/image";
+import { useGameSession } from "./game-context";
+
+const TRANSITION_TIMING = "cubic-bezier(0.2, -0.17, 0, 1.03)";
 
 // Sub-component for wheel slices
 function WheelSlice({
@@ -13,7 +13,7 @@ function WheelSlice({
   index,
   totalSlices,
 }: {
-  slice: SliceConfig;
+  slice: WheelSliceData;
   index: number;
   totalSlices: number;
 }) {
@@ -26,6 +26,13 @@ function WheelSlice({
   const yOffset = 50 * Math.tan(halfAngleRad);
   const topY = 50 - yOffset - 1; // small overlap to avoid gaps
   const bottomY = 50 + yOffset + 1;
+  // A wedge of 180° or more can't be a triangle: use the left half, or all of it.
+  const clipPath =
+    totalSlices === 1
+      ? "none"
+      : totalSlices === 2
+        ? "polygon(0% -1%, 50% -1%, 50% 101%, 0% 101%)"
+        : `polygon(0% ${topY}%, 50% 50%, 0% ${bottomY}%)`;
 
   return (
     <div className="text-xl font-bold tracking-wide">
@@ -35,7 +42,7 @@ function WheelSlice({
         style={{
           zIndex: -1,
           transform: `rotate(${rotation + 90}deg)`,
-          clipPath: `polygon(0% ${topY}%, 50% 50%, 0% ${bottomY}%)`,
+          clipPath,
           borderRadius: "50%",
           backgroundColor: slice.color,
         }}
@@ -53,8 +60,9 @@ function WheelSlice({
   );
 }
 
-export default function Wheel() {
-  const { angle, spin, isSpinning } = useWheelSpin();
+export default function Wheel({ slices }: { slices: WheelSliceData[] }) {
+  const { settings } = useGameSession();
+  const { angle, spin, isSpinning } = useWheelSpin(slices, settings.spinDurationMs);
 
   return (
     <div className="w-3/5">
@@ -66,21 +74,26 @@ export default function Wheel() {
           disabled={isSpinning}
           aria-label="Spin the wheel"
         >
-          <Image alt="Spin button" src={FaceImageSrc} />
+          {settings.spinImageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img alt="Drehen" src={settings.spinImageUrl} className="w-full h-full object-contain" />
+          ) : (
+            <span aria-hidden>🎄</span>
+          )}
         </button>
         <div
           className={styles.wheel}
           style={{
             transform: `rotate(${angle}deg)`,
-            transition: `transform ${WHEEL_CONFIG.SPIN_DURATION_MS}ms ${WHEEL_CONFIG.TRANSITION_TIMING}`,
+            transition: `transform ${settings.spinDurationMs}ms ${TRANSITION_TIMING}`,
           }}
         >
-          {WHEEL_SLICES.map((slice, index) => (
+          {slices.map((slice, index) => (
             <WheelSlice
-              key={`${slice.type}-${index}`}
+              key={`${slice.categoryId}-${index}`}
               slice={slice}
               index={index}
-              totalSlices={WHEEL_SLICES.length}
+              totalSlices={slices.length}
             />
           ))}
         </div>

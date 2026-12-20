@@ -6,49 +6,55 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 "Dreh am Rad": a German-language Christmas party game. Players spin a wheel, the wheel lands on a mini-game category, and a modal runs that challenge. A side table tracks participants and the gifts they've won. All UI text is German.
 
-The README is the player-facing overview (categories, setup, Google keys, where to add Berlin photos); keep it in step when categories change.
+Nothing about the game content is hardcoded: sessions, categories, questions, participants and per-session settings live in Postgres and are edited in the admin dashboard (`/admin`). Only the category *types* (how a challenge runs) are code.
+
+The README is the player-facing overview (category types, admin, local setup, Vercel hosting); keep it in step when types or setup change.
 
 ## Commands
 
 ```bash
-npm run dev     # Next.js dev server on :3000 (/ redirects to /wheeloffortune)
+npm run dev         # Next.js dev server on :3000
 npm run build
-npm run lint       # eslint . (flat config in eslint.config.mjs)
-npm run typecheck  # next typegen + tsc --noEmit (typegen writes next-env.d.ts, which is gitignored)
-docker compose -f docker-compose.dev.yml up   # dev server in Docker, repo mounted at /app
+npm run lint        # eslint . (flat config in eslint.config.mjs)
+npm run typecheck   # next typegen + tsc --noEmit (typegen writes next-env.d.ts, which is gitignored)
+npm run db:generate # drizzle-kit: write a migration to drizzle/ after changing lib/db/schema.ts
+npm run db:migrate  # apply migrations (scripts/migrate.mjs, reads .env.local)
+docker compose -f docker-compose.dev.yml up   # dev server + Postgres, runs migrations first
 ```
 
-There is no test suite. CI (`.github/workflows/ci.yml`) runs `npm audit --audit-level=high`, lint, typecheck and build on every PR; Dependabot opens weekly npm updates.
+There is no test suite. `.github/workflows/ci.yml` runs `npm audit --audit-level=high`, lint, typecheck and build on every PR and push to main, then deploys with the Vercel CLI: preview for same-repo PRs, production (after `scripts/migrate.mjs`) for pushes to main. The deploy jobs skip with a notice until the `VERCEL_TOKEN` secret and `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID` variables exist. `vercel.json` turns off Vercel's own Git deployments. Dependabot opens weekly npm updates.
 
 ## Environment
 
 See `.env.example`.
 
-- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`: loads the Maps JS + Places script in the browser (`useGoogleMapsLoaded` in `app/components/providers/google-maps-provider.tsx`, which injects the script once on first use) and is also read server-side by `/api/distance` for the Places Details API.
-- `/api/translate` and `/api/tts` use `@google-cloud/translate` and `@google-cloud/text-to-speech` with default client constructors, so they need Google Cloud Application Default Credentials (e.g. `GOOGLE_APPLICATION_CREDENTIALS`).
+- `DATABASE_URL` (pooled is fine, the client uses `prepare: false`); `DATABASE_URL_UNPOOLED` is preferred for migrations.
+- `ADMIN_PASSWORD` + `AUTH_SECRET`: single admin login. `lib/auth-token.ts` signs an HMAC cookie (Web Crypto, used by `proxy.ts` and the server).
+- `BLOB_READ_WRITE_TOKEN`: admin image uploads go browser → Vercel Blob via `/api/upload` (`handleUpload`).
+- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`: Maps JS + Places in the browser (`useGoogleMapsLoaded` in `app/components/providers/google-maps-provider.tsx`) and Places Details in `/api/distance`.
+- `GOOGLE_CREDENTIALS_JSON` (raw or base64 service account JSON, `lib/google.ts`) for `/api/translate` and `/api/tts`; falls back to Application Default Credentials.
 
 ## Architecture
 
-Next.js 16 App Router (Turbopack) with React 19, client-rendered page at `app/wheeloffortune/page.tsx`. UI is HeroUI v2 (the renamed NextUI) on Tailwind v4, state is a single Zustand store. Tailwind is configured in CSS: `app/globals.css` loads the HeroUI plugin from `app/hero.ts`; there is no `tailwind.config`. `next.config.mjs` sets security headers on every route.
+Next.js 16 App Router (Turbopack) with React 19. UI is HeroUI v2 (the renamed NextUI) on Tailwind v4. Tailwind is configured in CSS: `app/globals.css` loads the HeroUI plugin from `app/hero.ts`; there is no `tailwind.config`. `next.config.mjs` sets security headers on every route.
 
-**Game flow:** `Wheel` → `useWheelSpin` picks a random slice, rotates via CSS transition, and calls `endSpin(slice)` after `WHEEL_CONFIG.SPIN_DURATION_MS`. The page watches `isSpinning`/`selectedSlice` in the store and opens `QuestionModal` with the slice's `type`. The modal has an `intro` step (category image + description) and a `challenge` step.
+**Auth:** `proxy.ts` (Next 16's renamed middleware) requires the admin cookie on everything except `/login` and static assets; API routes get 401. Pages call `requireAdminPage()` and server actions `requireAdmin()` from `lib/auth.ts` again.
 
-**Categories** (`GameType` in `app/config/constants.ts`) are defined across three places that must stay in sync when adding or renaming one:
-- `app/config/constants.ts`: `GAME_TYPES`, `COLORS`, `GAME_TYPE_LABELS`
-- `app/config/wheel-config.ts`: `BASE_SLICES` (the wheel shows them twice, 12 slices)
-- `app/config/question-config.ts`: image, description and question pool per type
+**Data:** Drizzle on postgres.js. Schema `lib/db/schema.ts` (`settings` key/value with `activeSessionId`, `sessions` with a `settings` jsonb, `categories` with `kind` + `config` jsonb, `questions`, `participants`). Migrations in `drizzle/`. Reads in `lib/data.ts` (`loadSession` returns a `GameSession`), all writes are server actions in `app/admin/actions.ts` (validated with zod, then `revalidatePath("/", "layout")`). `lib/game-types.ts` holds the shared types plus zod schemas with defaults for session settings and each kind's config; always read stored jsonb through `parseSessionSettings` / `parseCategoryConfig`. `lib/seed.ts` is the "Beispielinhalte" template copied into new sessions (never read live).
 
-How each category gets its challenge content (branching lives in `app/components/question-modal.tsx`):
-- `song_raten`, `montagsmaler`: instruction-only (`INSTRUCTION_ONLY_CATEGORIES`), no question data.
-- `stadt_land_fluss`: random letter generated in the modal.
-- `berlin_foto`: static questions built from `app/data/berlin.json` (key → `public/img/berlin/<key>.png`, value = Google Maps link as the answer).
-- `sprache_raten`: live. `/api/translate` translates a fixed German sentence into a random language; `/api/tts` returns base64 MP3 that the modal plays. Both read the language list from `app/config/translate-languages.ts`; `/api/tts` only accepts those voice codes and short text, so it can't be used as an open TTS proxy.
-- `entfernung_raten`: live. Players pick two places with `PlacesAutocomplete`, `/api/distance` validates and resolves both place IDs and returns the haversine distance in meters. (`distances.json` / `languages.json` still feed `entfernungQuestions` / `spracheQuestions` in `app/data/questions.ts`, but the modal uses the live APIs for these two types.)
+**Routes:** `/` redirects to `/play/<activeSessionId>` (or `/admin`); `/wheeloffortune` is the old URL and renders the same page (browsers may cache the former permanent `/` → `/wheeloffortune` redirect, so it must not redirect back). `/play/[id]` renders `app/components/game.tsx` with the session in a React context (`game-context.tsx`). Admin: `/admin` (sessions), `/admin/sessions/[id]` (tabs: categories, settings, participants), `/admin/sessions/[id]/categories/[categoryId]` (category + kind config + question list, saved in one action that replaces the question list).
 
-**Static question rotation:** `useQuestionSelection` identifies a question by `label-difficulty`, avoids repeats via `usedQuestionIds`, and resets the pool when exhausted.
+**Game flow:** `Wheel` → `useWheelSpin(slices, spinDurationMs)` picks a random slice (`buildWheelSlices`: enabled categories × `sliceRepeat`), rotates via CSS transition, and calls `endSpin(slice)`. `Game` watches `isSpinning`/`selectedSlice` in the Zustand store (`app/state/game-store.ts`, in-memory only) and opens `QuestionModal` with the category. The modal has an `intro` step and a `challenge` step, branching on `category.kind`:
+- `instruction`, and `photo`/`question` with no entries: description only.
+- `letter`: random letter from `config.letters`.
+- `photo` / `question`: `useQuestionSelection` picks from the category's questions by id without repeats until exhausted.
+- `translate`: `/api/translate?categoryId=` translates `config.sentence` into one of `config.languages`; `/api/tts` only voices that category's `ttsCode`s and short text, so it can't be an open TTS proxy.
+- `distance`: two `PlacesAutocomplete` picks, `/api/distance` returns the haversine distance.
 
-**State:** `app/state/game-store.ts`. Only `participants` is persisted to `localStorage` (`game-storage`); spin/question state is in-memory. `useParticipantsStore` is a legacy alias of `useGameStore`.
+Participants: `app/components/table.tsx` keeps local state and saves each change via server actions in the background.
 
-The modal resets its state when it opens by adjusting state during render (the `wasOpen` check), not in an effect: the React Compiler lint rules in `eslint-config-next` reject `setState` inside effects.
+Adding a category kind: `CATEGORY_KINDS`, labels/help and a config schema in `lib/game-types.ts`, defaults in `newCategoryDefaults` (`lib/seed.ts`), an editor block in `app/admin/components/category-editor.tsx`, and a branch in `app/components/question-modal.tsx`.
+
+The modal resets its state when it opens by adjusting state during render (the `wasOpen` check), not in an effect: the React Compiler lint rules in `eslint-config-next` reject `setState` inside effects. HeroUI inputs validate natively by default; use `validationBehavior="aria"` with `isInvalid`, or the browser blocks the next form submit.
 
 The `@/` path alias maps to the repo root.

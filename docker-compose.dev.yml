@@ -12,5 +12,22 @@ services:
     env_file:
       - path: .env.local
         required: false
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/wheel
+    depends_on:
+      - db
     ports:
       - 3000:3000
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: wheel
+    volumes:
+      - wheel-db:/var/lib/postgresql/data
+    ports:
+      - 5432:5432
+
+volumes:
+  wheel-db:

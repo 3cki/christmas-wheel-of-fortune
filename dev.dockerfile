@@ -7,4 +7,5 @@ RUN npm ci
 
 COPY . .
 
-CMD ["npm", "run", "dev"]
+# Apply database migrations, then start the dev server.
+CMD ["sh", "-c", "node scripts/migrate.mjs && npm run dev"]

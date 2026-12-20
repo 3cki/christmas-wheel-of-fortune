@@ -3,11 +3,47 @@
 import { useRef, useState, useMemo } from "react";
 import { Button, Input } from "@heroui/react";
 import { TrashIcon, MinusIcon, PlusIcon } from "@heroicons/react/24/solid";
-import { Participant, useGameStore } from "@/app/state/game-store";
 import clsx from "clsx";
+import type { GameParticipant as Participant } from "@/lib/game-types";
+import {
+  addParticipantAction,
+  changeGiftsAction,
+  removeParticipantAction,
+} from "@/app/admin/actions";
+import { useGameSession } from "./game-context";
 
+interface ParticipantActions {
+  remove: (id: string) => void;
+  changeGifts: (id: string, delta: number) => void;
+}
+
+function logError(error: unknown) {
+  console.error("Teilnehmer konnten nicht gespeichert werden:", error);
+}
+
+// Changes show at once and are saved to the session in the background.
 export default function Table() {
-  const { participants } = useGameStore();
+  const session = useGameSession();
+  const [participants, setParticipants] = useState<Participant[]>(session.participants);
+
+  const actions: ParticipantActions = {
+    remove: (id) => {
+      setParticipants((list) => list.filter((p) => p.id !== id));
+      removeParticipantAction(id).catch(logError);
+    },
+    changeGifts: (id, delta) => {
+      setParticipants((list) =>
+        list.map((p) => (p.id === id ? { ...p, gifts: p.gifts + delta } : p))
+      );
+      changeGiftsAction(id, delta).catch(logError);
+    },
+  };
+
+  const add = (name: string) => {
+    const participant = { id: crypto.randomUUID(), name, gifts: 0 };
+    setParticipants((list) => [...list, participant]);
+    addParticipantAction(session.id, participant.id, name).catch(logError);
+  };
 
   // Sort participants by gifts (descending)
   const sortedParticipants = useMemo(() => {
@@ -39,6 +75,7 @@ export default function Table() {
                   key={participant.id}
                   participant={participant}
                   rank={index + 1}
+                  actions={actions}
                 />
               ))}
             </tbody>
@@ -65,13 +102,14 @@ export default function Table() {
                   key={participant.id}
                   participant={participant}
                   rank={midpoint + index + 1}
+                  actions={actions}
                 />
               ))}
             </tbody>
           </table>
         </div>
       </div>
-      <AddParticipantRow />
+      <AddParticipantRow onAdd={add} />
     </div>
   );
 }
@@ -79,11 +117,12 @@ export default function Table() {
 function ParticipantRow({
   participant,
   rank,
+  actions,
 }: {
   participant: Participant;
   rank: number;
+  actions: ParticipantActions;
 }) {
-  const { removeParticipant, increaseGifts, decreaseGifts } = useGameStore();
 
   const getRankEmoji = (rank: number) => {
     if (rank === 1) return "🥇";
@@ -109,7 +148,7 @@ function ParticipantRow({
             variant="flat"
             color="danger"
             className="min-w-6 w-6 h-6"
-            onPress={() => decreaseGifts(participant.id)}
+            onPress={() => actions.changeGifts(participant.id, -1)}
             aria-label={`Decrease gifts for ${participant.name}`}
           >
             <MinusIcon className="h-3.5 w-3.5" />
@@ -122,7 +161,7 @@ function ParticipantRow({
             size="sm"
             color="primary"
             className="min-w-6 w-6 h-6"
-            onPress={() => increaseGifts(participant.id)}
+            onPress={() => actions.changeGifts(participant.id, 1)}
             aria-label={`Increase gifts for ${participant.name}`}
           >
             <PlusIcon className="h-3.5 w-3.5" />
@@ -136,7 +175,7 @@ function ParticipantRow({
           color="danger"
           variant="flat"
           className="min-w-6 w-6 h-6"
-          onPress={() => removeParticipant(participant.id)}
+          onPress={() => actions.remove(participant.id)}
           aria-label={`Remove ${participant.name}`}
         >
           <TrashIcon className="h-3.5 w-3.5" />
@@ -146,8 +185,7 @@ function ParticipantRow({
   );
 }
 
-function AddParticipantRow() {
-  const { addParticipant } = useGameStore();
+function AddParticipantRow({ onAdd }: { onAdd: (name: string) => void }) {
   const [newParticipantName, setNewParticipantName] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -155,7 +193,7 @@ function AddParticipantRow() {
     e.preventDefault();
     if (!newParticipantName.trim()) return;
 
-    addParticipant(newParticipantName);
+    onAdd(newParticipantName.trim().slice(0, 60));
     setNewParticipantName("");
 
     requestAnimationFrame(() => {

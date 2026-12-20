@@ -1,71 +1,31 @@
 import { useCallback } from "react";
 import { useGameStore } from "@/app/state/game-store";
-import { QUESTION_TYPE_CONFIG } from "@/app/config/question-config";
-import { GameType } from "@/app/config/constants";
-import { Question } from "@/app/data/questions";
+import type { GameQuestion } from "@/lib/game-types";
 
-// Generate a unique ID for a question
-function getQuestionId(question: Question): string {
-  return `${question.label}-${question.difficulty}`;
-}
+/** Picks random questions without repeats until a category's pool runs out. */
+export function useQuestionSelection(questions: GameQuestion[]) {
+  const currentQuestion = useGameStore((s) => s.currentQuestion);
+  const setCurrentQuestion = useGameStore((s) => s.setCurrentQuestion);
+  const markQuestionUsed = useGameStore((s) => s.markQuestionUsed);
 
-export function useQuestionSelection() {
-  const { currentQuestion, setCurrentQuestion, markQuestionUsed } =
-    useGameStore();
+  const selectRandomQuestion = useCallback((): GameQuestion | null => {
+    if (questions.length === 0) return null;
 
-  const selectRandomQuestion = useCallback(
-    (questionType: GameType): Question | null => {
-      const config = QUESTION_TYPE_CONFIG[questionType];
-      if (!config) return null;
+    const { usedQuestionIds, currentQuestion: current } = useGameStore.getState();
+    const currentId = current?.id ?? null;
 
-      const questions = config.questions;
-      if (questions.length === 0) return null;
+    let pool = questions.filter(
+      (q) => !usedQuestionIds.includes(q.id) && q.id !== currentId
+    );
+    // Pool exhausted: start over, but still avoid showing the same one twice.
+    if (pool.length === 0) pool = questions.filter((q) => q.id !== currentId);
+    if (pool.length === 0) pool = questions;
 
-      // Read state directly from store to avoid dependency
-      const { usedQuestionIds, currentQuestion: current } =
-        useGameStore.getState();
-      const currentId = current ? getQuestionId(current) : null;
+    const selected = pool[Math.floor(Math.random() * pool.length)];
+    setCurrentQuestion(selected);
+    markQuestionUsed(selected.id);
+    return selected;
+  }, [questions, setCurrentQuestion, markQuestionUsed]);
 
-      // Filter out already used questions AND the current question
-      const availableQuestions = questions.filter((q) => {
-        const id = getQuestionId(q);
-        return !usedQuestionIds.includes(id) && id !== currentId;
-      });
-
-      // If no available questions, reset pool but still exclude current
-      let pool = availableQuestions;
-      if (pool.length === 0) {
-        pool = questions.filter((q) => getQuestionId(q) !== currentId);
-        // If still empty (only 1 question exists), use all questions
-        if (pool.length === 0) {
-          pool = questions;
-        }
-      }
-
-      // Select random question from pool
-      const selected = pool[Math.floor(Math.random() * pool.length)];
-
-      // Update store
-      setCurrentQuestion(selected);
-      markQuestionUsed(getQuestionId(selected));
-
-      return selected;
-    },
-    [setCurrentQuestion, markQuestionUsed]
-  );
-
-  const getImageForType = useCallback((questionType: GameType) => {
-    return QUESTION_TYPE_CONFIG[questionType]?.image ?? null;
-  }, []);
-
-  const getDescriptionForType = useCallback((questionType: GameType) => {
-    return QUESTION_TYPE_CONFIG[questionType]?.description ?? null;
-  }, []);
-
-  return {
-    currentQuestion,
-    selectRandomQuestion,
-    getImageForType,
-    getDescriptionForType,
-  };
+  return { currentQuestion, selectRandomQuestion };
 }
