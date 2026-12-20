@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 "Dreh am Rad": a German-language Christmas party game. Players spin a wheel, the wheel lands on a mini-game category, and a modal runs that challenge. A side table tracks participants and the gifts they've won. All UI text is German.
 
-The README is inherited from the upstream "Crazy Time" casino wheel this was forked from and no longer describes the app (no bets, balance or bonus games exist here).
+The README is the player-facing overview (categories, setup, Google keys, where to add Berlin photos); keep it in step when categories change.
 
 ## Commands
 
