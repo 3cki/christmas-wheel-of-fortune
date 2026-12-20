@@ -1,24 +1,57 @@
-# Wheel Of Fortune
-### Casino style wheel of fortune game inspired by the Crazy Time game show.
-#### Live Demo: [wheel-of-fortune.vercel.app](https://wheel-of-fortune-shoutcape.vercel.app/wheeloffortune)
+# Dreh am Rad 🎄
 
-## Features
+A Christmas party game in German. Spin the wheel, play the mini-game it lands on, and hand out gifts to the winners. Built with Next.js, NextUI, Tailwind and Zustand.
 
-* Multiple bet choices
-* Four bonus games
-* Balance count
+Forked from a casino-style wheel of fortune and rebuilt as a party game.
 
-## Default Wheel
-<img src="https://github.com/user-attachments/assets/a43a63f9-c75a-47b4-8032-49adc9862d8e" alt="Coin Flip Bonus game" width="500">
+## How it works
 
-## Coin Flip Bonus game
-<img src="https://github.com/user-attachments/assets/b899e415-6029-4021-b9fb-e2e7518bb36e" alt="Coin Flip Bonus game" width="500">
+1. Add the players in the table next to the wheel.
+2. Spin the wheel. It lands on one of six categories.
+3. A dialog explains the category, then shows the challenge.
+4. Give the winner a gift with **+** in the table. Players and gift counts are saved in the browser, so a page reload keeps the score.
 
-## Cash Hunt Bonus game
-<img src="https://github.com/user-attachments/assets/888e67cd-3846-40e2-97ea-057154fff998" alt="Cash Hunt Bonus game" width="500">
+The fullscreen button in the top right is handy for a TV or projector.
 
-## Pachinko Bonus game
-<img src="https://github.com/user-attachments/assets/78ea57b6-70a6-41e5-b55b-752a44bc08c8" alt="Pachinko Bonus game" width="500">
+## Categories
 
-## Jackpot Bonus game
-<img src="https://github.com/user-attachments/assets/2c099a5e-d3cb-4418-a435-446db4d4f203" alt="Jackpot Bonus game" width="500">
+| Category | What happens |
+| --- | --- |
+| **Song Raten** | A song plays (from your own playlist); first to name title and artist wins. |
+| **Wo in Berlin?** | A photo of a Berlin spot is shown; guess where it was taken. The answer is a Google Maps link. |
+| **Stadt Land Fluss** | A random letter; find a city, a country and something Christmassy starting with it. |
+| **Montagsmaler** | One player draws a term, the others guess, no talking or writing. |
+| **Entfernung Raten** | Pick two places in Berlin; everyone guesses the straight-line distance, then the app calculates it. |
+| **Sprache Raten** | "Frohe Weihnachten und ein gutes neues Jahr!" is translated into a random language and read aloud; guess the language. |
+
+## Running it
+
+Requires Node.js 18.17 or later.
+
+```bash
+npm install
+npm run dev
+```
+
+Then open http://localhost:3000.
+
+Or with Docker:
+
+```bash
+docker compose -f docker-compose.dev.yml up
+```
+
+### Google services
+
+Two categories need Google APIs:
+
+- **Entfernung Raten** uses the Maps JavaScript API and Places API. Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` in `.env.local`.
+- **Sprache Raten** uses Cloud Translation and Cloud Text-to-Speech. Provide Google Cloud credentials, for example with `GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json`.
+
+The other categories work without any keys.
+
+## Customizing
+
+- **Berlin photos:** add `public/img/berlin/<name>.png` and an entry `"<name>": "<Google Maps link>"` in `app/data/berlin.json`.
+- **Category texts and images:** `app/config/question-config.ts`.
+- **Wheel colors, labels and spin timing:** `app/config/constants.ts` and `app/config/wheel-config.ts`.
