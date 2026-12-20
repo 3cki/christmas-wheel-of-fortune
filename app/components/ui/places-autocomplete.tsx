@@ -71,7 +71,7 @@ export function PlacesAutocomplete({
       disabled={isDisabled || !isGoogleMapsLoaded}
       onKeyDown={handleKeyDown}
       autoComplete="off"
-      className="w-full h-14 px-4 text-lg rounded-xl bg-default-100 hover:bg-default-200 focus:bg-default-100 focus:outline-none focus:ring-2 focus:ring-primary transition-colors disabled:opacity-50"
+      className="w-full h-14 px-4 text-lg rounded-xl bg-default-100 hover:bg-default-200 focus:bg-default-100 focus:outline-hidden focus:ring-2 focus:ring-primary transition-colors disabled:opacity-50"
     />
   );
 }

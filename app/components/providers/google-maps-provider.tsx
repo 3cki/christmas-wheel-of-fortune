@@ -1,58 +1,56 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { useSyncExternalStore } from "react";
 
-const GoogleMapsContext = createContext(false);
+// The Maps JS script is loaded once per page and shared by every component
+// that needs it. Components subscribe through useGoogleMapsLoaded().
+let isLoaded = false;
+let scriptRequested = false;
+const listeners = new Set<() => void>();
 
-export function GoogleMapsProvider({ children }: { children: ReactNode }) {
-  const [isLoaded, setIsLoaded] = useState(false);
+function markLoaded() {
+  isLoaded = true;
+  listeners.forEach((listener) => listener());
+}
 
-  useEffect(() => {
-    // Check if already loaded
-    if (window.google?.maps?.places) {
-      setIsLoaded(true);
-      return;
-    }
+function ensureScript() {
+  if (isLoaded || scriptRequested || typeof window === "undefined") return;
 
-    // Check if script is already being loaded
-    const existingScript = document.querySelector('script[src*="maps.googleapis.com"]');
-    if (existingScript) {
-      existingScript.addEventListener("load", () => setIsLoaded(true));
-      return;
-    }
+  if (window.google?.maps?.places) {
+    markLoaded();
+    return;
+  }
 
-    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-    if (!apiKey) {
-      console.error("NEXT_PUBLIC_GOOGLE_MAPS_API_KEY is not set");
-      return;
-    }
+  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  if (!apiKey) {
+    console.error("NEXT_PUBLIC_GOOGLE_MAPS_API_KEY is not set");
+    return;
+  }
 
-    // Load script
-    const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`;
-    script.async = true;
-    script.defer = true;
-    script.onload = () => {
-      console.log("Google Maps loaded successfully");
-      setIsLoaded(true);
-    };
-    script.onerror = (e) => {
-      console.error("Failed to load Google Maps:", e);
-    };
-    document.head.appendChild(script);
+  scriptRequested = true;
+  const script = document.createElement("script");
+  script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places`;
+  script.async = true;
+  script.onload = markLoaded;
+  script.onerror = (e) => {
+    scriptRequested = false;
+    console.error("Failed to load Google Maps:", e);
+  };
+  document.head.appendChild(script);
+}
 
-    return () => {
-      // Don't remove script on cleanup as it causes issues
-    };
-  }, []);
-
-  return (
-    <GoogleMapsContext.Provider value={isLoaded}>
-      {children}
-    </GoogleMapsContext.Provider>
-  );
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  ensureScript();
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export function useGoogleMapsLoaded() {
-  return useContext(GoogleMapsContext);
+  return useSyncExternalStore(
+    subscribe,
+    () => isLoaded,
+    () => false
+  );
 }

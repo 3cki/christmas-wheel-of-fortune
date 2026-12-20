@@ -1,6 +1,6 @@
 # Dreh am Rad 🎄
 
-A Christmas party game in German. Spin the wheel, play the mini-game it lands on, and hand out gifts to the winners. Built with Next.js, NextUI, Tailwind and Zustand.
+A Christmas party game in German. Spin the wheel, play the mini-game it lands on, and hand out gifts to the winners. Built with Next.js, HeroUI, Tailwind and Zustand.
 
 Forked from a casino-style wheel of fortune and rebuilt as a party game.
 
@@ -26,10 +26,11 @@ The fullscreen button in the top right is handy for a TV or projector.
 
 ## Running it
 
-Requires Node.js 18.17 or later.
+Requires Node.js 22 or later.
 
 ```bash
 npm install
+cp .env.example .env.local   # optional, see "Google services"
 npm run dev
 ```
 
@@ -45,7 +46,7 @@ docker compose -f docker-compose.dev.yml up
 
 Two categories need Google APIs:
 
-- **Entfernung Raten** uses the Maps JavaScript API and Places API. Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` in `.env.local`.
+- **Entfernung Raten** uses the Maps JavaScript API and Places API. Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` in `.env.local`. This key is sent to the browser, so restrict it to your domain and to these two APIs in the Google Cloud console.
 - **Sprache Raten** uses Cloud Translation and Cloud Text-to-Speech. Provide Google Cloud credentials, for example with `GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json`.
 
 The other categories work without any keys.

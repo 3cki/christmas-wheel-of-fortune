@@ -48,7 +48,7 @@ export const useGameStore = create<GameState>()(
         set((state) => ({
           participants: [
             ...state.participants,
-            { id: Math.random().toString(), name, gifts: 0 },
+            { id: crypto.randomUUID(), name, gifts: 0 },
           ],
         })),
 

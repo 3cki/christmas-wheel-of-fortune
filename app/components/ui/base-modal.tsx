@@ -7,7 +7,7 @@ import {
   ModalBody,
   ModalFooter,
   Button,
-} from "@nextui-org/react";
+} from "@heroui/react";
 import { ReactNode, RefObject, HTMLAttributes } from "react";
 
 interface BaseModalProps {
@@ -19,7 +19,7 @@ interface BaseModalProps {
   children: ReactNode;
   footer?: ReactNode;
   headerProps?: HTMLAttributes<HTMLElement>;
-  modalRef?: RefObject<HTMLElement>;
+  modalRef?: RefObject<HTMLElement | null>;
 }
 
 export function BaseModal({

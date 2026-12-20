@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Button, useDraggable } from "@nextui-org/react";
+import { Button, useDraggable } from "@heroui/react";
 import Image from "next/image";
 import { BaseModal } from "./ui/base-modal";
 import { PlacesAutocomplete } from "./ui/places-autocomplete";
@@ -37,7 +37,8 @@ export default function QuestionModal({
   onOpenChange,
   questionType,
 }: QuestionModalProps) {
-  const targetRef = useRef<HTMLElement>(null);
+  // useDraggable types its ref as non-null; React fills it on mount.
+  const targetRef = useRef<HTMLElement>(null!);
   const { moveProps } = useDraggable({
     targetRef,
     isDisabled: !isOpen,
@@ -85,7 +86,7 @@ export default function QuestionModal({
     setIsLoadingTranslation(true);
     try {
       const url = excludeLang
-        ? `/api/translate?exclude=${excludeLang}`
+        ? `/api/translate?exclude=${encodeURIComponent(excludeLang)}`
         : "/api/translate";
       const response = await fetch(url);
       if (!response.ok) throw new Error("Translation failed");
@@ -121,7 +122,10 @@ export default function QuestionModal({
         audioRef.current.pause();
       }
       audioRef.current = new Audio(audioUrl);
-      audioRef.current.onended = () => setIsPlayingAudio(false);
+      audioRef.current.onended = () => {
+        setIsPlayingAudio(false);
+        URL.revokeObjectURL(audioUrl);
+      };
       audioRef.current.play();
       setIsPlayingAudio(true);
     } catch (error) {
@@ -150,9 +154,12 @@ export default function QuestionModal({
     }
   }, []);
 
-  // Reset state when modal opens
-  useEffect(() => {
-    if (isOpen && questionType) {
+  // Reset state each time the modal opens (adjusting state during render
+  // instead of in an effect, see react.dev/learn/you-might-not-need-an-effect)
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
       setStep("intro");
       setShowAnswer(false);
       setRandomLetter("");
@@ -161,12 +168,16 @@ export default function QuestionModal({
       setPlace1(null);
       setPlace2(null);
       setDistanceData(null);
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
     }
-  }, [isOpen, questionType]);
+  }
+
+  // Stop any playing audio when the modal closes
+  useEffect(() => {
+    if (!isOpen && audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+  }, [isOpen]);
 
   const handleShowChallenge = () => {
     if (questionType) {
@@ -259,7 +270,7 @@ export default function QuestionModal({
               src={currentImage}
             />
           )}
-          <p className="text-6xl font-bold text-primary">Los geht's!</p>
+          <p className="text-6xl font-bold text-primary">Los geht&apos;s!</p>
           <p className="text-xl text-center text-default-500">
             {categoryDescription}
           </p>
