@@ -14,7 +14,7 @@ The README is the player-facing overview (categories, setup, Google keys, where 
 npm run dev     # Next.js dev server on :3000 (/ redirects to /wheeloffortune)
 npm run build
 npm run lint       # eslint . (flat config in eslint.config.mjs)
-npm run typecheck  # tsc --noEmit
+npm run typecheck  # next typegen + tsc --noEmit (typegen writes next-env.d.ts, which is gitignored)
 docker compose -f docker-compose.dev.yml up   # dev server in Docker, repo mounted at /app
 ```
 
