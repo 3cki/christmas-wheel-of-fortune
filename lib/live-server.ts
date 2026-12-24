@@ -3,6 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import { loadSession } from "./data";
 import { distanceInMeters } from "./distance";
+import { DEFAULT_WORDS, MAX_STROKES, NO_DRAWING } from "./draw";
 import {
   type GameCategory,
   type GameSession,
@@ -82,7 +83,10 @@ function updateRound(
   sessionId: string,
   roundId: string,
   change: (round: LiveRound, state: LiveState) => Partial<LiveRound> | null,
-  usedQuestionIds?: (state: LiveState, round: LiveRound) => string[]
+  used?: (
+    state: LiveState,
+    round: LiveRound
+  ) => Partial<Pick<LiveState, "usedQuestionIds" | "usedWords">>
 ): Promise<void> {
   return updateState(sessionId, (state) => {
     const { round } = state;
@@ -90,11 +94,7 @@ function updateRound(
     const changed = change(round, state);
     if (!changed) return null;
     const next = { ...round, ...changed };
-    return {
-      ...state,
-      round: next,
-      usedQuestionIds: usedQuestionIds?.(state, next) ?? state.usedQuestionIds,
-    };
+    return { ...state, round: next, ...used?.(state, next) };
   });
 }
 
@@ -179,6 +179,7 @@ function startRound(session: GameSession, next: NextSpin): LiveRound | null {
     places: [null, null],
     distance: null,
     geo: NO_GEO,
+    drawing: NO_DRAWING,
     error: "",
   };
 }
@@ -203,6 +204,19 @@ function pickQuestion(
   const others = all.filter((id) => id !== currentId);
   const fresh = others.filter((id) => !used.includes(id));
   return randomOf(fresh.length ? fresh : others.length ? others : all);
+}
+
+function wordsOf(category: GameCategory): string[] {
+  const { words } = parseCategoryConfig("draw", category.config);
+  return words.length ? words : DEFAULT_WORDS;
+}
+
+/** A random word, without repeats until the list runs out. */
+function pickWord(category: GameCategory, used: string[], current: string): string {
+  const words = wordsOf(category);
+  const others = words.filter((w) => w !== current);
+  const fresh = others.filter((w) => !used.includes(w));
+  return randomOf(fresh.length ? fresh : others.length ? others : words);
 }
 
 /** Draws the content of a challenge: the first one, or another one. */
@@ -254,12 +268,29 @@ async function drawChallenge(session: GameSession, roundId: string, another: boo
           return { ...base, places: [null, null], distance: null };
         case "geo":
           return { ...base, geo: { ...NO_GEO, draw: round.geo.draw + 1 }, error: "" };
+        case "draw":
+          return {
+            ...base,
+            drawing: {
+              draw: round.drawing.draw + 1,
+              word: pickWord(category, current.usedWords, round.drawing.word),
+              strokes: [],
+            },
+          };
         default:
           return base;
       }
     },
     (current, round) => {
-      if (!kindHasQuestions(category.kind) || !round.questionId) return current.usedQuestionIds;
+      if (category.kind === "draw") {
+        const words = wordsOf(category);
+        const exhausted = words.every((w) => current.usedWords.includes(w));
+        const used = exhausted
+          ? current.usedWords.filter((w) => !words.includes(w))
+          : current.usedWords;
+        return { usedWords: [...used, round.drawing.word] };
+      }
+      if (!kindHasQuestions(category.kind) || !round.questionId) return {};
       const own = new Set(
         session.questions.filter((q) => q.categoryId === category.id).map((q) => q.id)
       );
@@ -268,7 +299,7 @@ async function drawChallenge(session: GameSession, roundId: string, another: boo
       const used = exhausted
         ? current.usedQuestionIds.filter((id) => !own.has(id))
         : current.usedQuestionIds;
-      return [...used, round.questionId];
+      return { usedQuestionIds: [...used, round.questionId] };
     }
   );
 }
@@ -314,6 +345,17 @@ function setGuess(
   });
 }
 
+function setInk(
+  sessionId: string,
+  { roundId, draw, at, strokes }: Extract<LiveCommand, { type: "ink" }>
+): Promise<void> {
+  return updateRound(sessionId, roundId, ({ step, drawing }) => {
+    if (step !== "challenge" || drawing.draw !== draw) return null;
+    if (at > drawing.strokes.length || at + strokes.length > MAX_STROKES) return null;
+    return { drawing: { ...drawing, strokes: [...drawing.strokes.slice(0, at), ...strokes] } };
+  });
+}
+
 /** Runs a command. Commands that no longer fit the state are ignored. */
 export async function runCommand(sessionId: string, command: LiveCommand): Promise<void> {
   const db = getDb();
@@ -350,6 +392,8 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
       return setSpot(sessionId, command);
     case "guess":
       return setGuess(sessionId, command);
+    case "ink":
+      return setInk(sessionId, command);
     case "close":
       return closeRound(sessionId, command.roundId);
     case "addParticipant":

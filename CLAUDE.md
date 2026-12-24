@@ -55,6 +55,7 @@ Next.js 16 App Router (Turbopack) with React 19. UI is HeroUI v2 (the renamed Ne
 - `translate`: `lib/translate.ts` translates `config.sentence` into one of `config.languages`. The `play` command makes only the TV read it out (`useSentenceAudio`); `/api/tts` only voices that category's `ttsCode`s and short text, so it can't be an open TTS proxy.
 - `distance`: two `PlacesAutocomplete` picks on either screen. The browser looks up the coordinates and sends them with the `place` command; the server computes the haversine distance (`lib/distance.ts`).
 - `geo` (GeoGuessr): `round.geo` has the `spot` and the `guesses`. The TV finds a random panorama in the category's circle (`useSpotSearch`, browser only because of the restricted Maps key) and sends it with `spot`; `draw` goes up with each new place so late answers are dropped. The phone is passed around (`geo-remote.tsx`): name, pin, `guess`. Until `reveal` neither screen shows pins, and the TV shows no names. `geo-maps.tsx` holds the Google Maps views; `santa-remote.tsx` highlights the closest guess.
+- `draw` (Montagsmaler): `round.drawing` has the word and the lines (`lib/draw.ts`, points on a 1000×1000 sheet). `DrawPad` replaces the list half of the remote, keeps the drawing itself and sends what the server lacks with `ink` (idempotent, so a failed send is just repeated). `DrawContent` replays new lines on the TV, which must not show the word before `reveal`.
 
 Participants change through live commands too, and show at once before the server answers.
 

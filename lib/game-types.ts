@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_WORDS } from "./draw";
 
 // Shared between server and client: what a session, its categories and its
 // questions look like once loaded from the database.
@@ -13,6 +14,7 @@ export const CATEGORY_KINDS = [
   "translate",
   "distance",
   "geo",
+  "draw",
 ] as const;
 
 export type CategoryKind = (typeof CATEGORY_KINDS)[number];
@@ -25,11 +27,12 @@ export const CATEGORY_KIND_LABELS: Record<CategoryKind, string> = {
   translate: "Sprache raten (Google Übersetzer)",
   distance: "Entfernung raten (Google Maps)",
   geo: "Ort raten (Google Street View)",
+  draw: "Malen & raten",
 };
 
 export const CATEGORY_KIND_HELP: Record<CategoryKind, string> = {
   instruction:
-    "Zeigt nur die Beschreibung, z. B. für Song Raten oder Montagsmaler.",
+    "Zeigt nur die Beschreibung, z. B. für Song Raten.",
   letter: "Zieht einen zufälligen Buchstaben, z. B. für Stadt Land Fluss.",
   photo: "Zeigt ein Foto aus deiner Liste, die Lösung ist Text und/oder ein Link.",
   question: "Zeigt eine Frage aus deiner Liste, die Lösung wird aufgedeckt.",
@@ -39,6 +42,8 @@ export const CATEGORY_KIND_HELP: Record<CategoryKind, string> = {
     "Die Spieler wählen zwei Orte, die Luftlinie wird berechnet (Google Maps).",
   geo:
     "Zeigt einen zufälligen Ort in Street View. Alle tippen auf der Karte der Fernbedienung, wer am nächsten dran ist, gewinnt.",
+  draw:
+    "Zieht ein Wort, das nur die Fernbedienung zeigt. Gemalt wird dort mit dem Finger, der Fernseher zeigt das Bild live, z. B. für Montagsmaler.",
 };
 
 export function kindHasQuestions(kind: CategoryKind): boolean {
@@ -76,6 +81,14 @@ export const categoryConfigSchemas = {
     lat: z.number().min(-85).max(85).default(52.5163),
     lng: z.number().min(-180).max(180).default(13.3777),
     radiusKm: z.number().min(0.5, "Mindestens 0,5 km").max(1000, "Höchstens 1000 km").default(10),
+  }),
+  draw: z.object({
+    // The editor has one word per line; empty lines are dropped.
+    words: z
+      .array(z.string().trim().max(60, "Höchstens 60 Zeichen pro Wort"))
+      .max(500, "Höchstens 500 Wörter")
+      .transform((words) => words.filter(Boolean))
+      .default(DEFAULT_WORDS),
   }),
 } satisfies Record<CategoryKind, z.ZodType>;
 

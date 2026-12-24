@@ -7,6 +7,7 @@ import { parseCategoryConfig } from "@/lib/game-types";
 import { type RoundView, useRound } from "@/app/hooks/use-round";
 import { useSentenceAudio } from "@/app/hooks/use-sentence-audio";
 import { useGameSession } from "./game-context";
+import { DrawContent } from "./draw-tv";
 import { GeoContent } from "./geo-tv";
 import { useLiveGame } from "./live-game";
 import { PlaceInputs, formatDistance } from "./place-inputs";
@@ -39,7 +40,7 @@ export default function QuestionModal() {
 
   if (!view) return null;
   const { round, category } = view;
-  const isFull = category.kind === "geo" && round.step === "challenge";
+  const isFull = (category.kind === "geo" || category.kind === "draw") && round.step === "challenge";
 
   return (
     <BaseModal
@@ -157,6 +158,9 @@ function RoundContent({ view }: { view: RoundView }) {
 
     case "geo":
       return <GeoContent view={view} />;
+
+    case "draw":
+      return <DrawContent view={view} />;
 
     case "translate":
       return <TranslateContent view={view} />;

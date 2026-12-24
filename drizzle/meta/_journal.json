@@ -29,6 +29,13 @@
       "when": 1798119448803,
       "tag": "0003_geo_category",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798138590588,
+      "tag": "0004_draw_category",
+      "breakpoints": true
     }
   ]
 }

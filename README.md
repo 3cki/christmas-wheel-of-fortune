@@ -58,13 +58,14 @@ Each category has a type, which decides how its challenge runs. Everything else 
 
 | Type | What happens | Example |
 | --- | --- | --- |
-| **Nur Anleitung** | Shows the description only. | Song Raten, Montagsmaler |
+| **Nur Anleitung** | Shows the description only. | Song Raten |
 | **Zufallsbuchstabe** | Draws a random letter from your list. | Stadt Land Fluss |
 | **Foto raten** | Shows a random photo from your list; reveal text and/or a link. | Sehenswürdigkeiten |
 | **Frage & Antwort** | Shows a random question from your list; reveal the answer. | Quiz |
 | **Sprache raten** | Translates your sentence into one of your languages and reads it aloud. Needs Google Cloud. | Sprache Raten |
 | **Entfernung raten** | Players pick two places, the app calculates the straight-line distance. Needs Google Maps. | Entfernung Raten |
 | **Ort raten** | Like GeoGuessr: the TV drops you at a random Street View spot in an area you choose. The phone goes around, everyone sets a pin on its map, and the closest one wins. Needs Google Maps. | Wo in Berlin? |
+| **Malen & raten** | Draws a word from your list and shows it only on the phone. Whoever draws does so with a finger on the phone, and the picture appears live on the TV. | Montagsmaler |
 
 The example content ("Beispielinhalte") has six categories to start from. Your own images can be uploaded in the admin (Vercel Blob) or linked by URL.
 
