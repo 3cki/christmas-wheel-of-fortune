@@ -174,11 +174,28 @@
 }
 
 /* The end of the race: slow motion, close-up and effects. */
-.duel .runner:not([data-duel]) {
+.lane {
+  transition: background 0.4s;
+}
+
+/* Before a split screen, a light on the two, so that it is clear whom it shows. */
+.spot .lane:has([data-duel]) {
+  background: rgb(255 224 138 / 0.55);
+}
+
+.spot [data-duel] .sled {
+  box-shadow: 0 0 0 4px #ffe08a, 0 0 22px 6px #ffe08a;
+}
+
+.duel .lane:has([data-duel]) {
+  background: transparent;
+}
+
+:is(.spot, .duel) .runner:not([data-duel]) {
   opacity: 0.35;
 }
 
-.duel [data-duel] [data-nose] {
+:is(.spot, .duel) [data-duel] [data-nose] {
   transform-box: fill-box;
   transform-origin: center;
   filter: drop-shadow(0 0 6px #e6262f);
@@ -250,63 +267,54 @@
   container-type: size;
 }
 
-/* A duel between lanes that are far apart: each half shows one of the two. */
+/* A duel between lanes that are far apart: each half shows one of the two. The
+   component grows the halves out of their lanes, --open goes from 0 to 1. */
 .split {
   position: absolute;
-  /* A little under the bars. */
-  inset: 8.5cqh 0;
-  display: grid;
-  grid-template-rows: 1fr 1fr;
-  gap: 1.6cqh;
-  background: #241019;
+  inset: 0;
   visibility: hidden;
+  --deer-from: 160px;
+  --label-from: 2cqw;
+  --width-from: 34cqw;
+}
+
+.split.small {
+  --deer-from: 50px;
+  --label-from: 3.6cqw;
+  --width-from: 45cqw;
 }
 
 .half {
-  position: relative;
+  position: absolute;
+  inset-inline: 0;
   overflow: hidden;
   background: #efedff;
+  --open: 0;
 }
 
 .track.close {
   /* Taller than the half, so that the tilt leaves no empty corners. */
-  inset: -10% -2%;
-  transform: rotate(-2deg);
+  inset: calc(-10% * var(--open)) calc(-2% * var(--open));
+  transform: rotate(calc(-2deg * var(--open)));
   transform-origin: 50% 50%;
-  --sky: 28%;
-  --deer: 23cqw;
-  --label: 3.6cqw;
-  --label-max: 72px;
-  --label-width: 42cqw;
+  --sky: calc(28% * var(--open));
+  --deer: calc(var(--deer-from) + (23cqw - var(--deer-from)) * var(--open));
+  --label: calc(var(--label-from) + (3.6cqw - var(--label-from)) * var(--open));
+  --label-max: calc(40px + 32px * var(--open));
+  --label-width: calc(var(--width-from) + (42cqw - var(--width-from)) * var(--open));
 }
 
 .duel .split {
   visibility: visible;
-  animation: open 0.3s ease-out;
 }
 
 .duel .half {
-  animation: slide 0.45s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-
-.duel .half:last-child {
-  --from: 100%;
-}
-
-@keyframes open {
-  from {
-    background: transparent;
-  }
-}
-
-@keyframes slide {
-  from {
-    transform: translateX(var(--from, -100%));
-  }
+  box-shadow: 0 0 0 0.8cqh #241019;
+  transition: box-shadow 0.4s;
 }
 
 /* On the seam, where it covers neither of the two. */
-.split ~ .banner {
+.duel .split ~ .banner {
   top: 50cqh;
   translate: 0 -50%;
   font-size: min(6cqw, 7cqh);
@@ -391,12 +399,29 @@
   font-size: min(6.5cqw, 9cqh);
 }
 
-.duel .duelBanner {
+:is(.spot, .duel) .duelBanner {
   animation:
     pop 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) forwards,
     beat 0.5s ease-in-out 0.45s infinite alternate;
 }
 
+/* Gone from the top at once, and back on the seam once the halves are open. */
+.duel .split ~ .duelBanner {
+  animation:
+    pop-seam 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) 0.6s backwards,
+    beat 0.5s ease-in-out 1.05s infinite alternate;
+}
+
+@keyframes pop-seam {
+  from {
+    transform: translateX(-50%) scale(0) rotate(-12deg);
+  }
+  to {
+    transform: translateX(-50%) rotate(-3deg);
+  }
+}
+
+.won .split ~ .duelBanner,
 .won .duelBanner {
   animation: none;
 }
