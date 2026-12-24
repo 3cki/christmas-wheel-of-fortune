@@ -5,7 +5,7 @@ import { Backdrop } from "@/app/components/backdrop";
 import LookAround from "@/app/components/look-around";
 
 export const metadata: Metadata = {
-  title: "Umsehen · Dreh am Rad",
+  title: "Mitraten · Dreh am Rad",
   robots: { index: false },
 };
 

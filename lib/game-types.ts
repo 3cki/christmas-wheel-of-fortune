@@ -93,6 +93,13 @@ export const categoryConfigSchemas = {
   geo: promptConfig.extend({
     /** What comes when nobody chooses on the remote. */
     source: z.enum(["popular", "random"]).default("popular"),
+    /** Seconds to guess, 0 for no limit. */
+    timeLimit: z
+      .number()
+      .int("Nur ganze Sekunden")
+      .min(0, "Mindestens 0 Sekunden")
+      .max(3600, "Höchstens 3600 Sekunden")
+      .default(120),
     /** The list for "popular". */
     places: placesConfig.default(BERLIN_PLACES),
     // The circle for "random". The default stays inside Berlin.

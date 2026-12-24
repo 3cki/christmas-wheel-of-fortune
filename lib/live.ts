@@ -35,6 +35,24 @@ export type LiveSpot = z.infer<typeof spotSchema>;
 /** What guests without a login get to look around. */
 export type PublicSpot = Pick<LiveSpot, "pano" | "heading">;
 
+/** The game as guests without a login see it, see /api/look. Must not give the place away. */
+export interface PublicLook {
+  /** Server clock. */
+  now: number;
+  players: { id: string; name: string }[];
+  /** The running "geo" round, once it has a place. */
+  round: {
+    id: string;
+    draw: number;
+    spot: PublicSpot;
+    endsAt: number | null;
+    showAnswer: boolean;
+    color: string;
+    /** Where the map starts, the same for every place. */
+    area: { lat: number; lng: number; radiusKm: number };
+  } | null;
+}
+
 const guessSchema = latLngSchema.extend({
   participantId: z.string(),
   /** Meters from the spot. */
@@ -50,10 +68,25 @@ const geoSchema = z.object({
   /** Null while the TV looks for a place. */
   spot: spotSchema.nullable().default(null),
   guesses: z.array(guessSchema).default([]),
+  /** Time to guess once the place is found. 0 is no limit. */
+  limitMs: z.number().default(0),
+  /** Server time at which the guessing ends; null without a limit or a place. */
+  endsAt: z.number().nullable().default(null),
 });
 export type LiveGeo = z.infer<typeof geoSchema>;
 
-export const NO_GEO: LiveGeo = { draw: 0, target: null, spot: null, guesses: [] };
+export const NO_GEO: LiveGeo = {
+  draw: 0,
+  target: null,
+  spot: null,
+  guesses: [],
+  limitMs: 0,
+  endsAt: null,
+};
+
+/** After the time is up, a pin that is already set still gets this long to arrive. */
+export const TIME_UP_GRACE_MS = 2000;
+export const MORE_TIME_MS = 30_000;
 
 const roundSchema = z.object({
   id: z.string(),
@@ -135,6 +168,14 @@ const roundId = z.string().max(100);
 const participantId = z.string().uuid();
 const presentId = z.string().uuid();
 
+export const guessCommandSchema = latLngSchema.extend({
+  type: z.literal("guess"),
+  roundId,
+  draw: z.number().int(),
+  participantId,
+});
+export type GuessCommand = z.infer<typeof guessCommandSchema>;
+
 // Round commands name the round they were meant for, so a late tap from the
 // other screen can't act on the next one.
 export const liveCommandSchema = z.discriminatedUnion("type", [
@@ -168,12 +209,10 @@ export const liveCommandSchema = z.discriminatedUnion("type", [
     draw: z.number().int(),
     spot: spotSchema.nullable(),
   }),
-  latLngSchema.extend({
-    type: z.literal("guess"),
-    roundId,
-    draw: z.number().int(),
-    participantId,
-  }),
+  guessCommandSchema,
+  // Any screen may report that the time is up; the server checks its own clock.
+  z.object({ type: z.literal("timeUp"), roundId, draw: z.number().int() }),
+  z.object({ type: z.literal("moreTime"), roundId, draw: z.number().int() }),
   // The drawing from line `at` on is replaced by `strokes`. Sending the same
   // twice changes nothing, so the phone can simply try again.
   z.object({

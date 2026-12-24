@@ -12,22 +12,25 @@ import {
 } from "./game-types";
 import {
   type GeoChoice,
+  type GuessCommand,
   type LiveCommand,
   type LivePlace,
   type LiveRound,
   type LiveSnapshot,
   type LiveState,
-  type PublicSpot,
+  type PublicLook,
+  MORE_TIME_MS,
   NO_GEO,
   type NextSpin,
   RANDOM_SPIN,
+  TIME_UP_GRACE_MS,
   parseLiveState,
   spinCandidates,
 } from "./live";
 import * as santa from "./santa";
 import { translateRandomly } from "./translate";
 
-const { liveStates, participants, sessions } = schema;
+const { categories, liveStates, participants, sessions } = schema;
 
 /** The gift count changed by `delta`. Nobody has fewer than 0 presents. */
 function giftsPlus(delta: number) {
@@ -54,16 +57,53 @@ export async function loadLive(sessionId: string): Promise<LiveSnapshot> {
   };
 }
 
-/** The place of the running "geo" round, or null. Public: it must not give the place away. */
-export async function loadPublicSpot(sessionId: string): Promise<PublicSpot | null> {
-  const [row] = await getDb()
-    .select({ state: liveStates.state })
-    .from(liveStates)
-    .where(eq(liveStates.sessionId, sessionId));
-  const { round } = parseLiveState(row?.state);
-  if (!round?.open || !round.geo.spot) return null;
-  const { pano, heading } = round.geo.spot;
-  return { pano, heading };
+/** What guests see. Public: it must not give the place away. */
+export async function loadPublicLook(sessionId: string): Promise<PublicLook> {
+  const { now, state, participants: people } = await loadLive(sessionId);
+  const look: PublicLook = {
+    now,
+    players: people.map(({ id, name }) => ({ id, name })),
+    round: null,
+  };
+  const { round } = state;
+  if (!round?.open || !round.geo.spot) return look;
+  const [category] = await getDb()
+    .select({ color: categories.color, config: categories.config })
+    .from(categories)
+    .where(eq(categories.id, round.categoryId));
+  if (!category) return look;
+  const { lat, lng, radiusKm } = parseCategoryConfig("geo", category.config);
+  const { draw, endsAt, spot } = round.geo;
+  look.round = {
+    id: round.id,
+    draw,
+    spot: { pano: spot.pano, heading: spot.heading },
+    endsAt,
+    showAnswer: round.showAnswer,
+    color: category.color,
+    area: { lat, lng, radiusKm },
+  };
+  return look;
+}
+
+/**
+ * A guess from a guest's own phone. "notPlaying" is for people who can't win
+ * the present that is up. It must not say why: one of them brought it.
+ */
+export async function guessAsGuest(
+  sessionId: string,
+  guess: GuessCommand
+): Promise<"ok" | "closed" | "notPlaying"> {
+  const { state, participants: people } = await loadLive(sessionId);
+  const { round } = state;
+  if (!round?.open || round.id !== guess.roundId) return "closed";
+  if (round.geo.draw !== guess.draw || !round.geo.spot || round.showAnswer) return "closed";
+  const ids = people.map((p) => p.id);
+  const present = state.santa.phase === "setup" ? null : santa.currentPresent(state.santa);
+  const players = present ? santa.contenders(state.santa.presents, present, ids).ids : ids;
+  if (!players.includes(guess.participantId)) return "notPlaying";
+  await setGuess(sessionId, guess);
+  return "ok";
 }
 
 function randomOf<T>(items: readonly T[]): T {
@@ -349,6 +389,7 @@ async function drawChallenge(
               ...NO_GEO,
               draw: round.geo.draw + 1,
               target: pickTarget(category, current.usedQuestionIds, round.geo.target, choice),
+              limitMs: parseCategoryConfig("geo", category.config).timeLimit * 1000,
             },
             error: "",
           };
@@ -429,7 +470,10 @@ function setSpot(
   return updateRound(sessionId, roundId, ({ geo }) => {
     if (geo.draw !== draw || geo.spot) return null;
     return spot
-      ? { geo: { ...geo, spot }, error: "" }
+      ? {
+          geo: { ...geo, spot, endsAt: geo.limitMs > 0 ? Date.now() + geo.limitMs : null },
+          error: "",
+        }
       : { error: "Street View hat keinen Ort gefunden." };
   });
 }
@@ -444,6 +488,27 @@ function setGuess(
     const guess = { participantId, lat, lng, distance: distanceInMeters(geo.spot, { lat, lng }) };
     const others = geo.guesses.filter((g) => g.participantId !== participantId);
     return { geo: { ...geo, guesses: [...others, guess] } };
+  });
+}
+
+/** Shows the solution once the time is really up. */
+function endGuessing(
+  sessionId: string,
+  { roundId, draw }: Extract<LiveCommand, { type: "timeUp" }>
+): Promise<void> {
+  return updateRound(sessionId, roundId, ({ geo, showAnswer }) => {
+    if (geo.draw !== draw || geo.endsAt === null || showAnswer) return null;
+    return Date.now() >= geo.endsAt + TIME_UP_GRACE_MS ? { showAnswer: true } : null;
+  });
+}
+
+function addTime(
+  sessionId: string,
+  { roundId, draw }: Extract<LiveCommand, { type: "moreTime" }>
+): Promise<void> {
+  return updateRound(sessionId, roundId, ({ geo, showAnswer }) => {
+    if (geo.draw !== draw || geo.endsAt === null || showAnswer) return null;
+    return { geo: { ...geo, endsAt: Math.max(geo.endsAt, Date.now()) + MORE_TIME_MS } };
   });
 }
 
@@ -498,6 +563,10 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
       return setSpot(sessionId, command);
     case "guess":
       return setGuess(sessionId, command);
+    case "timeUp":
+      return endGuessing(sessionId, command);
+    case "moreTime":
+      return addTime(sessionId, command);
     case "ink":
       return setInk(sessionId, command);
     case "close":
