@@ -352,6 +352,7 @@ function ParticipantsPanel() {
                   variant="flat"
                   className="h-12 w-12"
                   aria-label={`Ein Geschenk weniger für ${p.name}`}
+                  isDisabled={p.gifts <= 0}
                   onPress={() => send({ type: "changeGifts", id: p.id, delta: -1 })}
                 >
                   <MinusIcon className="h-6 w-6" />

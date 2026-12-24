@@ -155,6 +155,7 @@ function ParticipantRow({
             variant="flat"
             color="danger"
             className="min-w-6 w-6 h-6"
+            isDisabled={participant.gifts <= 0}
             onPress={() => actions.changeGifts(participant.id, -1)}
             aria-label={`Decrease gifts for ${participant.name}`}
           >

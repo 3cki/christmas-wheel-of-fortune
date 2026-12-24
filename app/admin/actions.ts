@@ -301,7 +301,7 @@ export async function updateParticipantAction(id: string, name: string, gifts: n
     .update(participants)
     .set({
       name: participantName.parse(name),
-      gifts: z.number().int().min(-1000).max(1000).parse(gifts),
+      gifts: z.number().int().min(0).max(1000).parse(gifts),
     })
     .where(eq(participants.id, uuid.parse(id)));
   refresh();

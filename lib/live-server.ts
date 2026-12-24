@@ -25,12 +25,17 @@ import { translateRandomly } from "./translate";
 
 const { liveStates, participants, sessions } = schema;
 
+/** The gift count changed by `delta`. Nobody has fewer than 0 presents. */
+function giftsPlus(delta: number) {
+  return sql<number>`greatest(greatest(${participants.gifts}, 0) + ${delta}::int, 0)`;
+}
+
 export async function loadLive(sessionId: string): Promise<LiveSnapshot> {
   const db = getDb();
   const [[row], people, [session]] = await Promise.all([
     db.select().from(liveStates).where(eq(liveStates.sessionId, sessionId)),
     db
-      .select({ id: participants.id, name: participants.name, gifts: participants.gifts })
+      .select({ id: participants.id, name: participants.name, gifts: giftsPlus(0) })
       .from(participants)
       .where(eq(participants.sessionId, sessionId))
       .orderBy(asc(participants.createdAt)),
@@ -127,7 +132,7 @@ async function updateSanta(
     for (const [id, delta] of Object.entries(changed.gifts ?? {})) {
       await tx
         .update(participants)
-        .set({ gifts: sql`${participants.gifts} + ${delta}` })
+        .set({ gifts: giftsPlus(delta) })
         .where(and(eq(participants.id, id), eq(participants.sessionId, sessionId)));
     }
   });
@@ -356,7 +361,7 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
     case "changeGifts":
       await db
         .update(participants)
-        .set({ gifts: sql`${participants.gifts} + ${command.delta}` })
+        .set({ gifts: giftsPlus(command.delta) })
         .where(and(eq(participants.id, command.id), eq(participants.sessionId, sessionId)));
       return;
     case "removeParticipant": {
