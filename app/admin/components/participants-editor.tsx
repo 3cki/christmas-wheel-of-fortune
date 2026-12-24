@@ -95,6 +95,7 @@ function ParticipantRow({ participant }: { participant: GameParticipant }) {
         type="number"
         aria-label="Geschenke"
         className="w-28"
+        min={0}
         value={gifts}
         onValueChange={setGifts}
         endContent={<span className="text-xs text-default-400">🎁</span>}
@@ -107,7 +108,7 @@ function ParticipantRow({ participant }: { participant: GameParticipant }) {
         isLoading={pending}
         onPress={() =>
           startTransition(() =>
-            updateParticipantAction(participant.id, name, Math.round(Number(gifts)) || 0)
+            updateParticipantAction(participant.id, name, Math.max(0, Math.round(Number(gifts)) || 0))
           )
         }
       >

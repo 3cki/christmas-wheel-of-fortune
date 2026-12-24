@@ -127,7 +127,7 @@ export async function loadSession(id: string): Promise<GameSession | null> {
       answer: q.answer,
       answerUrl: q.answerUrl,
     })),
-    participants: people.map((p) => ({ id: p.id, name: p.name, gifts: p.gifts })),
+    participants: people.map((p) => ({ id: p.id, name: p.name, gifts: Math.max(0, p.gifts) })),
   };
 }
 

@@ -51,7 +51,7 @@ function applyToParticipants(list: GameParticipant[], command: LiveCommand): Gam
       return [...list, { id: command.id, name: command.name, gifts: 0 }];
     case "changeGifts":
       return list.map((p) =>
-        p.id === command.id ? { ...p, gifts: p.gifts + command.delta } : p
+        p.id === command.id ? { ...p, gifts: Math.max(0, p.gifts + command.delta) } : p
       );
     case "removeParticipant":
       return list.filter((p) => p.id !== command.id);
