@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BERLIN_PLACES } from "./berlin-places";
 
 // Shared between server and client: what a session, its categories and its
 // questions look like once loaded from the database.
@@ -38,7 +39,7 @@ export const CATEGORY_KIND_HELP: Record<CategoryKind, string> = {
   distance:
     "Die Spieler wählen zwei Orte, die Luftlinie wird berechnet (Google Maps).",
   geo:
-    "Zeigt einen zufälligen Ort in Street View. Alle tippen auf der Karte der Fernbedienung, wer am nächsten dran ist, gewinnt.",
+    "Zeigt einen Ort in Street View: einen bekannten, einen zufälligen oder einen eigenen. Alle tippen auf der Karte der Fernbedienung, wer am nächsten dran ist, gewinnt.",
 };
 
 export function kindHasQuestions(kind: CategoryKind): boolean {
@@ -71,7 +72,20 @@ export const categoryConfigSchemas = {
   }),
   distance: promptConfig,
   geo: promptConfig.extend({
-    // The circle the places are drawn from. The default stays inside Berlin.
+    /** What comes when nobody chooses on the remote. */
+    source: z.enum(["popular", "random"]).default("popular"),
+    /** The list for "popular". */
+    places: z
+      .array(
+        z.object({
+          name: z.string().trim().min(1).max(300),
+          lat: z.number().min(-90).max(90),
+          lng: z.number().min(-180).max(180),
+        })
+      )
+      .max(300)
+      .default(BERLIN_PLACES),
+    // The circle for "random". The default stays inside Berlin.
     areaName: z.string().max(300).default("Berlin"),
     lat: z.number().min(-85).max(85).default(52.5163),
     lng: z.number().min(-180).max(180).default(13.3777),

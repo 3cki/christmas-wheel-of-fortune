@@ -10,7 +10,9 @@ import {
   parseCategoryConfig,
 } from "./game-types";
 import {
+  type GeoChoice,
   type LiveCommand,
+  type LivePlace,
   type LiveRound,
   type LiveSnapshot,
   type LiveState,
@@ -205,8 +207,44 @@ function pickQuestion(
   return randomOf(fresh.length ? fresh : others.length ? others : all);
 }
 
+/** Places share the list of used questions, so they need ids of their own. */
+const placeId = (category: GameCategory, place: LivePlace) => `${category.id}/${place.name}`;
+
+/** Where a "geo" round goes, or null for anywhere in the category's area. */
+function pickTarget(
+  category: GameCategory,
+  used: string[],
+  current: LivePlace | null,
+  choice?: GeoChoice
+): LivePlace | null {
+  if (choice?.source === "own") return choice.place;
+  const { source, places } = parseCategoryConfig("geo", category.config);
+  if ((choice?.source ?? source) === "random" || places.length === 0) return null;
+  const others = places.filter((p) => p.name !== current?.name);
+  const fresh = others.filter((p) => !used.includes(placeId(category, p)));
+  return randomOf(fresh.length ? fresh : others.length ? others : places);
+}
+
+/** What a round drew, and the pool it came from, to avoid repeats. */
+function drawnFrom(session: GameSession, category: GameCategory, round: LiveRound) {
+  if (category.kind === "geo") {
+    const { places } = parseCategoryConfig("geo", category.config);
+    const { target } = round.geo;
+    return { pool: places.map((p) => placeId(category, p)), id: target && placeId(category, target) };
+  }
+  const own = session.questions.filter((q) => q.categoryId === category.id);
+  return {
+    pool: kindHasQuestions(category.kind) ? own.map((q) => q.id) : [],
+    id: round.questionId,
+  };
+}
+
 /** Draws the content of a challenge: the first one, or another one. */
-async function drawChallenge(session: GameSession, roundId: string, another: boolean) {
+async function drawChallenge(
+  session: GameSession,
+  { type, roundId, geo: choice }: Extract<LiveCommand, { type: "challenge" | "another" }>
+) {
+  const another = type === "another";
   const { state } = await loadLive(session.id);
   const category = session.categories.find((c) => c.id === state.round?.categoryId);
   if (!category || state.round?.id !== roundId) return;
@@ -253,22 +291,29 @@ async function drawChallenge(session: GameSession, roundId: string, another: boo
         case "distance":
           return { ...base, places: [null, null], distance: null };
         case "geo":
-          return { ...base, geo: { ...NO_GEO, draw: round.geo.draw + 1 }, error: "" };
+          return {
+            ...base,
+            geo: {
+              ...NO_GEO,
+              draw: round.geo.draw + 1,
+              target: pickTarget(category, current.usedQuestionIds, round.geo.target, choice),
+            },
+            error: "",
+          };
         default:
           return base;
       }
     },
     (current, round) => {
-      if (!kindHasQuestions(category.kind) || !round.questionId) return current.usedQuestionIds;
-      const own = new Set(
-        session.questions.filter((q) => q.categoryId === category.id).map((q) => q.id)
-      );
+      const { pool, id } = drawnFrom(session, category, round);
+      const own = new Set(pool);
+      if (!id || !own.has(id)) return current.usedQuestionIds;
       // Pool used up: start this category over.
       const exhausted = [...own].every((id) => current.usedQuestionIds.includes(id));
       const used = exhausted
         ? current.usedQuestionIds.filter((id) => !own.has(id))
         : current.usedQuestionIds;
-      return [...used, round.questionId];
+      return [...used, id];
     }
   );
 }
@@ -335,7 +380,7 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
     case "challenge":
     case "another": {
       const session = await loadSession(sessionId);
-      if (session) await drawChallenge(session, command.roundId, command.type === "another");
+      if (session) await drawChallenge(session, command);
       return;
     }
     case "reveal":
