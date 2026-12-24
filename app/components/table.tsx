@@ -5,6 +5,7 @@ import { Button, Input } from "@heroui/react";
 import { TrashIcon, MinusIcon, PlusIcon } from "@heroicons/react/24/solid";
 import clsx from "clsx";
 import type { GameParticipant as Participant } from "@/lib/game-types";
+import { isInvolved, isPlayer, winsLeft } from "@/lib/santa";
 import { useLiveGame } from "./live-game";
 
 interface ParticipantActions {
@@ -14,7 +15,12 @@ interface ParticipantActions {
 
 // Changes show at once and are saved to the session in the background.
 export default function Table() {
-  const { participants, send } = useLiveGame();
+  const { participants, state, isSpinning, send } = useLiveGame();
+  const { presents } = state.santa;
+  const santaProps = (id: string) => ({
+    winsLeft: isPlayer(presents, id) ? winsLeft(presents, id) : null,
+    canRemove: !isInvolved(presents, id),
+  });
 
   const actions: ParticipantActions = {
     remove: (id) => send({ type: "removeParticipant", id }),
@@ -35,15 +41,23 @@ export default function Table() {
   const rightColumn = sortedParticipants.slice(midpoint);
 
   return (
-    <div className="w-1/2 p-4 bg-white rounded-lg border border-dotted border-red-400 border-8 flex flex-col max-h-[calc(100vh-120px)]">
+    <div
+      // The whole track is needed while the reindeer run.
+      inert={isSpinning}
+      className={clsx(
+        "absolute top-24 right-6 bottom-6 my-auto flex h-fit max-h-[calc(100%-7.5rem)] w-[46%] flex-col rounded-3xl bg-white p-4 shadow-xl transition duration-500",
+        isSpinning && "translate-x-1/4 opacity-0"
+      )}
+    >
       <div className="flex gap-4 overflow-y-auto flex-1">
         {/* Left Column */}
         <div className="flex-1">
           <table className="w-full">
             <thead>
-              <tr className="border-b-2 border-gray-200">
+              <tr className="border-b-2 border-default-200">
                 <th className="text-left py-2 px-2 w-10">#</th>
                 <th className="text-left py-2 px-2">Name</th>
+                <th></th>
                 <th className="text-center py-2 px-2">Geschenke</th>
                 <th className="w-8"></th>
               </tr>
@@ -55,6 +69,7 @@ export default function Table() {
                   participant={participant}
                   rank={index + 1}
                   actions={actions}
+                  {...santaProps(participant.id)}
                 />
               ))}
             </tbody>
@@ -62,15 +77,16 @@ export default function Table() {
         </div>
 
         {/* Divider */}
-        <div className="w-px bg-gray-200" />
+        <div className="w-px bg-default-200" />
 
         {/* Right Column */}
         <div className="flex-1">
           <table className="w-full">
             <thead>
-              <tr className="border-b-2 border-gray-200">
+              <tr className="border-b-2 border-default-200">
                 <th className="text-left py-2 px-2 w-10">#</th>
                 <th className="text-left py-2 px-2">Name</th>
+                <th></th>
                 <th className="text-center py-2 px-2">Geschenke</th>
                 <th className="w-8"></th>
               </tr>
@@ -82,6 +98,7 @@ export default function Table() {
                   participant={participant}
                   rank={midpoint + index + 1}
                   actions={actions}
+                  {...santaProps(participant.id)}
                 />
               ))}
             </tbody>
@@ -97,10 +114,15 @@ function ParticipantRow({
   participant,
   rank,
   actions,
+  winsLeft,
+  canRemove,
 }: {
   participant: Participant;
   rank: number;
   actions: ParticipantActions;
+  /** Presents they can still win, null if they don't play for any. */
+  winsLeft: number | null;
+  canRemove: boolean;
 }) {
 
   const getRankEmoji = (rank: number) => {
@@ -113,12 +135,18 @@ function ParticipantRow({
   return (
     <tr
       className={clsx(
-        "border-b border-gray-100 transition-colors",
-        participant.gifts <= 0 && "bg-red-50"
+        "border-b border-default-100 transition-colors",
+        participant.gifts <= 0 && "bg-primary-50"
       )}
     >
       <td className="py-1.5 px-2 text-base w-10">{getRankEmoji(rank)}</td>
       <td className="py-1.5 px-2 font-medium truncate max-w-[100px]">{participant.name}</td>
+      <td
+        className={clsx("py-1.5 text-sm whitespace-nowrap", winsLeft === 0 && "opacity-40")}
+        title={winsLeft === null ? undefined : `Kann noch ${winsLeft} Geschenke gewinnen`}
+      >
+        {winsLeft !== null && `🎟️${winsLeft}`}
+      </td>
       <td className="py-1.5 px-2">
         <div className="flex items-center justify-center gap-1.5">
           <Button
@@ -154,6 +182,7 @@ function ParticipantRow({
           color="danger"
           variant="flat"
           className="min-w-6 w-6 h-6"
+          isDisabled={!canRemove}
           onPress={() => actions.remove(participant.id)}
           aria-label={`Remove ${participant.name}`}
         >
@@ -181,7 +210,7 @@ function AddParticipantRow({ onAdd }: { onAdd: (name: string) => void }) {
   };
 
   return (
-    <form className="flex items-center gap-4 mt-4 pt-4 border-t border-gray-200" onSubmit={handleSubmit}>
+    <form className="flex items-center gap-4 mt-4 pt-4 border-t border-default-200" onSubmit={handleSubmit}>
       <Input
         ref={inputRef}
         variant="bordered"

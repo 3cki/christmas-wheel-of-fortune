@@ -16,7 +16,15 @@ import { useWakeLock } from "@/app/hooks/use-wake-lock";
 import { useGameSession } from "./game-context";
 import { LiveGameProvider, useLiveGame } from "./live-game";
 import { PlaceInputs, formatDistance } from "./place-inputs";
+import { RemoteControls } from "./remote-controls";
 import { RoundActions } from "./round-actions";
+import { cardColor } from "@/lib/card-color";
+import { Backdrop } from "./backdrop";
+import { Reindeer } from "./reindeer";
+import { useSanta } from "@/app/hooks/use-santa";
+import { PresentsPanel } from "./presents-panel";
+import { SantaCard, SoleContender, UndoButton } from "./santa-remote";
+import { isInvolved } from "@/lib/santa";
 
 /** The TV learns of a spin up to one poll later, so wait that long for it. */
 const SPIN_DELAY_MS = 800;
@@ -38,18 +46,18 @@ export default function Remote({
 
   return (
     <LiveGameProvider session={session} initial={initial} spinDelayMs={SPIN_DELAY_MS}>
+      <Backdrop from={settings.backgroundFrom} to={settings.backgroundTo} />
       <div
         className="h-dvh touch-manipulation select-none pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
-        style={{
-          backgroundImage: `linear-gradient(to bottom, ${settings.backgroundFrom}, ${settings.backgroundTo})`,
-        }}
       >
         <main className="grid h-full portrait:grid-rows-2 landscape:grid-cols-2">
           <section className="min-h-0 min-w-0 p-3" aria-label="Spiel">
-            <RoundPanel />
+            <RemoteControls>
+              <RoundPanel />
+            </RemoteControls>
           </section>
-          <section className="min-h-0 min-w-0 p-3" aria-label="Teilnehmer">
-            <ParticipantsPanel />
+          <section className="min-h-0 min-w-0 p-3" aria-label="Teilnehmer und Geschenke">
+            <ListPanel />
           </section>
         </main>
         <ConnectionNotice />
@@ -74,7 +82,9 @@ function ConnectionNotice() {
 function RoundPanel() {
   const { isSpinning } = useLiveGame();
   const view = useRound();
+  const santa = useSanta();
   if (view) return <RoundCard view={view} />;
+  if (santa.view && !isSpinning) return <SantaCard view={santa.view} />;
   return <SpinPanel isSpinning={isSpinning} />;
 }
 
@@ -84,37 +94,51 @@ function SpinPanel({ isSpinning }: { isSpinning: boolean }) {
   const hasCategories = categories.some((c) => c.enabled);
   // An open round without a card yet: its category is still being loaded.
   const isWaiting = isSpinning || pending === "spin" || state.round?.open === true;
+  const { current, nameOf } = useSanta();
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4">
+    <div className="flex h-full flex-col items-center justify-center-safe gap-3 overflow-y-auto">
+      {current && (
+        <p className="shrink-0 text-center text-xl font-bold text-white">
+          🎁 Geschenk Nr. {current.number}{" "}
+          <span className="font-normal">von {nameOf(current.giverId)}</span>
+        </p>
+      )}
       <button
         type="button"
-        aria-label="Kategorie auslosen"
         disabled={isWaiting || !hasCategories}
         onClick={() => send({ type: "spin" })}
-        className="flex aspect-square h-[70%] max-h-72 items-center justify-center rounded-full border-8 border-amber-300 bg-white p-6 text-8xl shadow-2xl transition-transform active:scale-95 disabled:opacity-60"
+        className="flex h-[72%] min-h-36 flex-col items-center gap-3 transition-transform active:scale-95 disabled:opacity-80"
       >
-        {settings.spinImageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            alt=""
-            draggable={false}
-            src={settings.spinImageUrl}
-            className={`h-full w-full object-contain ${isWaiting ? "animate-pulse" : ""}`}
-          />
-        ) : (
-          <span aria-hidden className={isWaiting ? "animate-pulse" : ""}>
-            🎄
-          </span>
-        )}
+        <span
+          aria-hidden
+          className="flex aspect-square max-h-72 min-h-0 flex-1 items-center justify-center rounded-full border-8 border-secondary bg-white p-[3%] shadow-2xl"
+        >
+          {settings.spinImageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              alt=""
+              draggable={false}
+              src={settings.spinImageUrl}
+              className={`h-full w-full object-contain ${isWaiting ? "animate-pulse" : ""}`}
+            />
+          ) : (
+            <Reindeer className={`h-full w-full ${isWaiting ? "animate-pulse" : ""}`} />
+          )}
+        </span>
+        <span
+          className="shrink-0 rounded-xl bg-white px-6 py-2 text-2xl font-extrabold"
+          aria-live="polite"
+        >
+          {!hasCategories
+            ? "Keine aktiven Kategorien"
+            : isWaiting
+              ? "Das Rennen läuft..."
+              : "Rennen starten"}
+        </span>
       </button>
-      <p className="text-2xl font-bold text-white" aria-live="polite">
-        {!hasCategories
-          ? "Keine aktiven Kategorien"
-          : isWaiting
-            ? "Die Lichter springen..."
-            : "Lichter an"}
-      </p>
+      {!isWaiting && <SoleContender />}
+      {!isWaiting && <UndoButton />}
     </div>
   );
 }
@@ -125,20 +149,19 @@ function RoundCard({ view }: { view: RoundView }) {
   const { round, category } = view;
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
-      <h1
-        className="shrink-0 px-4 py-3 text-xl font-bold text-white"
-        style={{ backgroundColor: category.color }}
-      >
+    <div
+      className="on-color flex h-full flex-col overflow-hidden rounded-3xl border-4 border-white shadow-xl"
+      style={{ backgroundColor: cardColor(category.color) }}
+    >
+      <h1 className="shrink-0 px-4 pt-3 text-2xl font-extrabold">
         {category.label}
       </h1>
       <div className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto p-4 text-center">
         <RoundSummary view={view} />
       </div>
-      <div className="flex shrink-0 flex-wrap gap-2 border-t border-gray-200 p-3">
+      <div className="flex shrink-0 flex-wrap gap-2 p-3">
         {round.step === "intro" && (
           <Button
-            variant="flat"
             className="h-14 flex-1 text-base font-semibold"
             isDisabled={pending !== null}
             onPress={() => send({ type: "close", roundId: round.id })}
@@ -239,8 +262,34 @@ function RoundSummary({ view }: { view: RoundView }) {
   }
 }
 
+/** The right half: who is there, and which presents were brought. */
+function ListPanel() {
+  const [tab, setTab] = useState<"people" | "presents">("people");
+  return (
+    <div className="flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-xl">
+      <div className="grid shrink-0 grid-cols-2 gap-1 p-1.5" role="tablist">
+        {(["people", "presents"] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={`h-11 rounded-xl text-lg font-bold ${
+              tab === key ? "bg-primary text-white" : "text-default-600"
+            }`}
+          >
+            {key === "people" ? "Teilnehmer" : "Geschenke"}
+          </button>
+        ))}
+      </div>
+      {tab === "people" ? <ParticipantsPanel /> : <PresentsPanel />}
+    </div>
+  );
+}
+
 function ParticipantsPanel() {
-  const { participants, send } = useLiveGame();
+  const { participants, state, send } = useLiveGame();
   const [name, setName] = useState("");
   // Removing sits behind this switch, so nobody disappears by a stray tap.
   const [isEditing, setIsEditing] = useState(false);
@@ -254,9 +303,9 @@ function ParticipantsPanel() {
   };
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center justify-between px-4 py-2">
-        <h2 className="text-xl font-bold">Geschenke</h2>
+        <h2 className="text-base text-default-500">Erhaltene Geschenke</h2>
         <Button
           isIconOnly
           variant={isEditing ? "solid" : "light"}
@@ -270,12 +319,12 @@ function ParticipantsPanel() {
         </Button>
       </div>
       {/* Order of joining, not of gifts: rows must not move under the finger. */}
-      <ul className="min-h-0 flex-1 overflow-y-auto border-t border-gray-200">
+      <ul className="min-h-0 flex-1 overflow-y-auto border-t border-default-200">
         {participants.length === 0 && (
           <li className="p-4 text-center text-lg text-default-500">Noch keine Teilnehmer</li>
         )}
         {participants.map((p) => (
-          <li key={p.id} className="flex items-center gap-2 border-b border-gray-100 px-4 py-1.5">
+          <li key={p.id} className="flex items-center gap-2 border-b border-default-100 px-4 py-1.5">
             <span className="min-w-0 flex-1 truncate text-lg font-medium">{p.name}</span>
             {isEditing ? (
               <Button
@@ -283,6 +332,7 @@ function ParticipantsPanel() {
                 color="danger"
                 variant="flat"
                 className="h-12 w-12"
+                isDisabled={isInvolved(state.santa.presents, p.id)}
                 aria-label={`${p.name} entfernen`}
                 onPress={() => send({ type: "removeParticipant", id: p.id })}
               >
@@ -316,7 +366,7 @@ function ParticipantsPanel() {
         ))}
       </ul>
       {isEditing && (
-        <form className="flex shrink-0 gap-2 border-t border-gray-200 p-3" onSubmit={add}>
+        <form className="flex shrink-0 gap-2 border-t border-default-200 p-3" onSubmit={add}>
           <Input
             size="lg"
             variant="bordered"

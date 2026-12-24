@@ -154,10 +154,10 @@ export function PlacesAutocomplete({
         onKeyDown={handleKeyDown}
         onBlur={cancelSearch}
         autoComplete="off"
-        className="w-full h-14 px-4 text-lg rounded-xl bg-default-100 hover:bg-default-200 focus:bg-default-100 focus:outline-hidden focus:ring-2 focus:ring-primary transition-colors"
+        className="w-full h-14 px-4 text-lg on-white rounded-xl focus:outline-hidden focus:ring-2 focus:ring-primary transition-colors"
       />
       {isOpen && (
-        <div className="overflow-hidden rounded-xl border border-default-200 bg-white shadow-md">
+        <div className="overflow-hidden on-white rounded-xl border border-default-200 shadow-md">
           <ul id={`${baseId}-list`} role="listbox" aria-label={label}>
             {predictions.map((prediction, i) => (
               <li

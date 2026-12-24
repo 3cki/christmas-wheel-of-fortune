@@ -11,7 +11,7 @@ export interface RoundView {
   isInstructionOnly: boolean;
 }
 
-/** The open round once the tree's light has stopped, or null. */
+/** The open round once the race is over, or null. */
 export function useRound(): RoundView | null {
   const session = useGameSession();
   const { state, isSpinning } = useLiveGame();

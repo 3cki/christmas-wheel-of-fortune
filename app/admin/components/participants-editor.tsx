@@ -41,7 +41,7 @@ export default function ParticipantsEditor({
       <CardBody className="flex flex-col gap-3">
         <p className="text-sm text-default-500">
           Teilnehmer und Geschenke werden auch während des Spiels in der Tabelle
-          neben dem Weihnachtsbaum gepflegt.
+          neben dem Rentierrennen gepflegt.
         </p>
         {participants.map((p) => (
           <ParticipantRow key={`${p.id}-${p.name}-${p.gifts}`} participant={p} />

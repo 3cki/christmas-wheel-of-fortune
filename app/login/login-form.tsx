@@ -8,8 +8,8 @@ export default function LoginForm({ next }: { next: string }) {
   const [state, formAction, pending] = useActionState(loginAction, {});
 
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader className="text-2xl font-bold">🎄 Dreh am Rad</CardHeader>
+    <Card className="w-full max-w-sm rounded-3xl p-2">
+      <CardHeader className="text-3xl font-extrabold">🦌 Dreh am Rad</CardHeader>
       <CardBody>
         <form action={formAction} className="flex flex-col gap-4">
           <input type="hidden" name="next" value={next} />

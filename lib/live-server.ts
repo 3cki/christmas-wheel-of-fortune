@@ -14,24 +14,30 @@ import {
   type LiveRound,
   type LiveSnapshot,
   type LiveState,
+  type NextSpin,
+  RANDOM_SPIN,
   parseLiveState,
+  spinCandidates,
 } from "./live";
+import * as santa from "./santa";
 import { translateRandomly } from "./translate";
 
-const { liveStates, participants } = schema;
+const { liveStates, participants, sessions } = schema;
 
 export async function loadLive(sessionId: string): Promise<LiveSnapshot> {
   const db = getDb();
-  const [[row], people] = await Promise.all([
+  const [[row], people, [session]] = await Promise.all([
     db.select().from(liveStates).where(eq(liveStates.sessionId, sessionId)),
     db
       .select({ id: participants.id, name: participants.name, gifts: participants.gifts })
       .from(participants)
       .where(eq(participants.sessionId, sessionId))
       .orderBy(asc(participants.createdAt)),
+    db.select({ updatedAt: sessions.updatedAt }).from(sessions).where(eq(sessions.id, sessionId)),
   ]);
   return {
     version: row?.version ?? 0,
+    sessionUpdatedAt: session?.updatedAt.toISOString() ?? "",
     now: Date.now(),
     state: parseLiveState(row?.state),
     participants: people,
@@ -79,18 +85,82 @@ function updateRound(
     if (!changed) return null;
     const next = { ...round, ...changed };
     return {
+      ...state,
       round: next,
       usedQuestionIds: usedQuestionIds?.(state, next) ?? state.usedQuestionIds,
     };
   });
 }
 
-function startRound(session: GameSession): LiveRound | null {
-  const enabled = session.categories.filter((c) => c.enabled);
-  if (enabled.length === 0) return null;
+/**
+ * Changes the present rounds, and the gift counts with them. While a race or a
+ * challenge is running only `duringRound` changes are let through.
+ */
+async function updateSanta(
+  sessionId: string,
+  change: (state: santa.SantaState, people: string[]) => santa.SantaChange | null,
+  options: { duringRound?: boolean } = {}
+): Promise<void> {
+  await getDb().transaction(async (tx) => {
+    await tx.insert(liveStates).values({ sessionId }).onConflictDoNothing();
+    const [row] = await tx
+      .select()
+      .from(liveStates)
+      .where(eq(liveStates.sessionId, sessionId))
+      .for("update");
+    const state = parseLiveState(row.state);
+    if (state.round?.open && !options.duringRound) return;
+    const people = await tx
+      .select({ id: participants.id })
+      .from(participants)
+      .where(eq(participants.sessionId, sessionId));
+    const changed = change(
+      state.santa,
+      people.map((p) => p.id)
+    );
+    if (!changed) return;
+    await tx
+      .update(liveStates)
+      .set({ state: { ...state, santa: changed.santa }, version: sql`${liveStates.version} + 1` })
+      .where(eq(liveStates.sessionId, sessionId));
+    for (const [id, delta] of Object.entries(changed.gifts ?? {})) {
+      await tx
+        .update(participants)
+        .set({ gifts: sql`${participants.gifts} + ${delta}` })
+        .where(and(eq(participants.id, id), eq(participants.sessionId, sessionId)));
+    }
+  });
+}
+
+/** Closes the round. If a present was played for, someone may have won it. */
+function closeRound(sessionId: string, roundId: string): Promise<void> {
+  return updateState(sessionId, (state) => {
+    const { round } = state;
+    if (!round?.open || round.id !== roundId) return null;
+    const isPlayed = round.step === "challenge" && state.santa.phase === "present";
+    return {
+      ...state,
+      round: { ...round, open: false },
+      santa: isPlayed ? { ...state.santa, phase: "award" } : state.santa,
+    };
+  });
+}
+
+/** While presents are handed out, only the one that is up can be spun for. */
+function canSpin({ round, santa: { phase, ...rest } }: LiveState): boolean {
+  if (round?.open) return false;
+  if (phase === "present") {
+    return santa.currentPresent({ phase, ...rest })?.recipientId === null;
+  }
+  return phase === "setup" || phase === "done";
+}
+
+function startRound(session: GameSession, next: NextSpin): LiveRound | null {
+  const candidates = spinCandidates(session.categories, next);
+  if (candidates.length === 0) return null;
   return {
     id: crypto.randomUUID(),
-    categoryId: randomOf(enabled).id,
+    categoryId: randomOf(candidates).id,
     startedAt: Date.now(),
     spinMs: session.settings.spinDurationMs,
     open: true,
@@ -216,12 +286,18 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
   switch (command.type) {
     case "spin": {
       const session = await loadSession(sessionId);
-      const round = session && startRound(session);
-      if (!round) return;
-      return updateState(sessionId, (state) =>
-        state.round?.open ? null : { ...state, round }
-      );
+      if (!session) return;
+      return updateState(sessionId, (state) => {
+        if (!canSpin(state)) return null;
+        const round = startRound(session, state.next);
+        return round && { ...state, round, next: RANDOM_SPIN };
+      });
     }
+    case "setNext":
+      return updateState(sessionId, (state) => ({
+        ...state,
+        next: { only: command.only, exclude: command.exclude },
+      }));
     case "challenge":
     case "another": {
       const session = await loadSession(sessionId);
@@ -237,7 +313,7 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
     case "place":
       return setPlace(sessionId, command);
     case "close":
-      return updateRound(sessionId, command.roundId, () => ({ open: false }));
+      return closeRound(sessionId, command.roundId);
     case "addParticipant":
       await db
         .insert(participants)
@@ -250,10 +326,36 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
         .set({ gifts: sql`${participants.gifts} + ${command.delta}` })
         .where(and(eq(participants.id, command.id), eq(participants.sessionId, sessionId)));
       return;
-    case "removeParticipant":
+    case "removeParticipant": {
+      // Someone who gives or gets a present has to stay in the list.
+      const { state } = await loadLive(sessionId);
+      if (santa.isInvolved(state.santa.presents, command.id)) return;
       await db
         .delete(participants)
         .where(and(eq(participants.id, command.id), eq(participants.sessionId, sessionId)));
       return;
+    }
+    case "addPresent":
+      return updateSanta(
+        sessionId,
+        (state, people) => santa.addPresent(state, command, people),
+        { duringRound: true }
+      );
+    case "removePresent":
+      return updateSanta(sessionId, (state) => santa.removePresent(state, command.presentId));
+    case "startPresents":
+      return updateSanta(sessionId, santa.start);
+    case "award":
+      return updateSanta(sessionId, (state, people) =>
+        santa.award(state, command.presentId, command.winnerId, people)
+      );
+    case "deliver":
+      return updateSanta(sessionId, (state) => santa.deliver(state, command.presentId));
+    case "nextPresent":
+      return updateSanta(sessionId, santa.advance);
+    case "undoHandout":
+      return updateSanta(sessionId, (state) => santa.undo(state, command.presentId));
+    case "resetPresents":
+      return updateSanta(sessionId, santa.reset);
   }
 }

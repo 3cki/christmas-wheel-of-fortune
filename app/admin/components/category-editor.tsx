@@ -16,7 +16,7 @@ import {
 } from "@/lib/game-types";
 import { saveCategoryAction } from "../actions";
 import { ImageField } from "./image-field";
-import { ColorInput } from "./session-editor";
+import { ColorInput } from "./settings-form";
 
 type EditableQuestion = Omit<GameQuestion, "id" | "categoryId"> & {
   id?: string;
@@ -88,16 +88,16 @@ export default function CategoryEditor({
       }}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <Link href={`/admin/sessions/${sessionId}`} className="text-default-500 hover:underline">
+        <Link href={`/admin/sessions/${sessionId}`} className="text-white hover:underline">
           ← {sessionName}
         </Link>
-        <h1 className="text-2xl font-bold flex-1">{label || "Kategorie"}</h1>
-        <Button type="submit" color="primary" isLoading={pending}>
+        <h1 className="text-3xl font-extrabold text-white flex-1">{label || "Kategorie"}</h1>
+        <Button type="submit" color="secondary" isLoading={pending}>
           Speichern
         </Button>
       </div>
       {message && (
-        <p className={message.ok ? "text-success text-sm" : "text-danger text-sm"}>
+        <p className={`on-sky w-fit rounded-xl px-3 py-1 text-sm ${message.ok ? "text-success" : "text-danger"}`}>
           {message.text}
         </p>
       )}
@@ -110,7 +110,7 @@ export default function CategoryEditor({
         <CardBody className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-4 items-center">
             <Input
-              label="Name auf der Kugel"
+              label="Name auf dem Schlitten"
               className="max-w-sm"
               value={label}
               onValueChange={setLabel}
@@ -118,7 +118,7 @@ export default function CategoryEditor({
             />
             <ColorInput label="Farbe" value={color} onChange={setColor} />
             <Switch isSelected={enabled} onValueChange={setEnabled}>
-              Am Baum
+              Im Rennen
             </Switch>
           </div>
           <Textarea

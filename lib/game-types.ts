@@ -82,14 +82,17 @@ export function parseCategoryConfig<K extends CategoryKind>(
   return (result.success ? result.data : schema.parse({})) as CategoryConfigMap[K];
 }
 
+/** The dusk of the backdrop, from top to bottom. */
+export const DEFAULT_SKY = { from: "#3b2a63", to: "#c9628a" } as const;
+
 export const sessionSettingsSchema = z.object({
   title: z.string().max(100).default("Dreh am Rad"),
   rules: z.array(z.string().max(1000)).max(30).default([]),
   rulesTitle: z.string().max(100).default("Spielregeln"),
-  spinDurationMs: z.number().int().min(1000).max(20000).default(4000),
+  spinDurationMs: z.number().int().min(1000).max(20000).default(8500),
   snow: z.boolean().default(true),
-  backgroundFrom: z.string().max(30).default("#3730a3"),
-  backgroundTo: z.string().max(30).default("#0369a1"),
+  backgroundFrom: z.string().max(30).default(DEFAULT_SKY.from),
+  backgroundTo: z.string().max(30).default(DEFAULT_SKY.to),
   spinImageUrl: z.string().max(2000).default("/img/face.png"),
 });
 export type SessionSettings = z.infer<typeof sessionSettingsSchema>;
@@ -128,6 +131,8 @@ export interface GameParticipant {
 export interface GameSession {
   id: string;
   name: string;
+  /** Changes with every edit of the settings, categories or questions. */
+  updatedAt: string;
   settings: SessionSettings;
   categories: GameCategory[];
   questions: GameQuestion[];

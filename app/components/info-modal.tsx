@@ -10,7 +10,7 @@ export default function InfoModal() {
 
   return (
     <>
-      <Button onPress={onOpen}>{settings.rulesTitle}</Button>
+      <Button className="on-sky" onPress={onOpen}>{settings.rulesTitle}</Button>
       <BaseModal
         isOpen={isOpen}
         onOpenChange={onOpenChange}
