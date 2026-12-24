@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@heroui/react";
 import clsx from "clsx";
 import type { GameCategory } from "@/lib/game-types";
-import { DUEL_AT, duelZoom, followRace, planRace, raceTime, type RaceView } from "@/lib/race";
+import { DUEL_AT, duelZoom, followRace, planRace, raceTime, splitAt, SPOT_AT, type RaceView } from "@/lib/race";
 import { useGameSession } from "./game-context";
 import { useLiveGame } from "./live-game";
 import { Reindeer } from "./reindeer";
@@ -16,6 +16,9 @@ const REST_MS = 1200;
 
 /** Width of the repeating pictures in the scenery, in heights. */
 const TILE = 6;
+
+/** How far every third lane's ground is moved, in pictures (see the CSS). */
+const GROUND_SHIFT = [0, 220 / 600, 410 / 600];
 
 interface Lane {
   category: GameCategory;
@@ -49,7 +52,7 @@ function TrackContent({
       <div className={styles.ground} aria-hidden>
         {runners.map(({ category }) => (
           <div key={category.id}>
-            <div data-scroll={1} className={clsx(styles.tile, styles.snow)} />
+            <div data-scroll={1} data-ground className={clsx(styles.tile, styles.snow)} />
           </div>
         ))}
       </div>
@@ -104,7 +107,7 @@ function Finale({
       className={clsx(styles.finale, isFullScreen ? "fixed z-20" : "absolute")}
     >
       {split && (
-        <div data-split className={styles.split}>
+        <div data-split className={clsx(styles.split, !isFullScreen && styles.small)}>
           {split.map((lane) => (
             <div key={lane.index} className={styles.half}>
               <div data-half className={clsx(styles.track, styles.compact, styles.close)}>
@@ -188,10 +191,12 @@ export function RaceTrack({
   }));
   const duel = lanes.filter((lane) => lane.duel);
   const isSplit = duel.length === 2 && duel[1].index - duel[0].index > 1;
+  const duelKey = duel.map((lane) => lane.index).join(" ");
 
   // The positions change every frame, so they bypass React.
   const place = useRef(() => {});
   useLayoutEffect(() => {
+    const duelLanes = duelKey.split(" ").map(Number);
     place.current = () => {
       const lanes = track.current;
       if (!lanes) return;
@@ -233,34 +238,85 @@ export function RaceTrack({
       const move = (el: HTMLElement, x: number) => {
         el.style.transform = `translate3d(${x}px, 0, 0)`;
       };
-      const draw = (roots: HTMLElement[], kind: RaceView) => {
-        const all = (selector: string) =>
-          roots.flatMap((root) => [...root.querySelectorAll<HTMLElement>(selector)]);
-        const moving = all("[data-runner]");
+      // Not the bounding box, which grows with the zoom.
+      const tileOf = (el: HTMLElement) => parseFloat(getComputedStyle(el).height) * TILE;
+      const viewOf = (roots: HTMLElement[], kind: RaceView, at = t) => {
+        const moving = roots.flatMap((root) => [
+          ...root.querySelectorAll<HTMLElement>("[data-runner]"),
+        ]);
         const widths = moving.map((el) => el.offsetWidth);
         const deer = parseFloat(getComputedStyle(moving[0].querySelector("svg")!).width);
-        const view = followRace(
-          kind,
-          { width: roots[0].offsetWidth, widest: Math.max(...widths), deer },
-          moving.map((el) => runners[Number(el.dataset.runner)]),
-          t
-        );
-        moving.forEach((el, i) => move(el, view.noses[i] - widths[i]));
-        all("[data-start]").forEach((el) => move(el, view.startLine));
-        // A little early, so that the winner's nose ends up past the line.
-        all("[data-line]").forEach((el) => move(el, view.finishLine - 4));
-        all("[data-scroll]").forEach((el) => {
-          // Not the bounding box, which grows with the zoom.
-          const tile = parseFloat(getComputedStyle(el).height) * TILE;
-          move(el, -((view.camera * Number(el.dataset.scroll)) % tile || 0));
-        });
+        const size = { width: roots[0].offsetWidth, widest: Math.max(...widths), deer };
+        const plan = moving.map((el) => runners[Number(el.dataset.runner)]);
+        return followRace(kind, size, plan, at);
       };
-      draw([lanes], isCompact ? "narrow" : "wide");
-      const halves = [...(finale.current?.querySelectorAll<HTMLElement>("[data-half]") ?? [])];
-      if (halves.length > 0) draw(halves, "split");
+      const draw = (
+        root: HTMLElement,
+        view: Pick<ReturnType<typeof followRace>, "startLine" | "finishLine" | "noses">,
+        scroll: (el: HTMLElement) => number
+      ) => {
+        root
+          .querySelectorAll<HTMLElement>("[data-runner]")
+          .forEach((el, i) => move(el, view.noses[i] - el.offsetWidth));
+        move(root.querySelector<HTMLElement>("[data-start]")!, view.startLine);
+        // A little early, so that the winner's nose ends up past the line.
+        move(root.querySelector<HTMLElement>("[data-line]")!, view.finishLine - 4);
+        root
+          .querySelectorAll<HTMLElement>("[data-scroll]")
+          .forEach((el) => move(el, -(scroll(el) % tileOf(el) || 0)));
+      };
+
+      const kind = isCompact ? "narrow" : "wide";
+      const main = viewOf([lanes], kind);
+      draw(lanes, main, (el) => main.camera * Number(el.dataset.scroll));
+
+      const picture = finale.current?.firstElementChild as HTMLElement | null | undefined;
+      const halves = [...(picture?.querySelectorAll<HTMLElement>("[data-half]") ?? [])];
+      // Saves drawing what the open halves cover.
+      const isCovered = halves.length > 0 && isZooming.current && splitAt(progress.current) === 1;
+      lanes.style.visibility = isCovered ? "hidden" : "";
+      if (!picture || halves.length === 0) return;
+      // Each half starts as an exact copy of its lane, on top of it, and grows
+      // from there. Everything in between is a mix of both views.
+      const open = splitAt(progress.current);
+      const mix = (from: number, to: number) => from + (to - from) * open;
+      const height = picture.offsetHeight;
+      const rows = [...lanes.querySelectorAll<HTMLElement>("[data-runner]")].map(
+        (el) => el.parentElement!
+      );
+      const gap = height * 0.016;
+      // A little under the bars (9%).
+      const share = (height * 0.83 - gap) / 2;
+      halves.forEach((half, i) => {
+        const row = rows[duelLanes[i]];
+        const box = half.parentElement!;
+        const top = (isCompact ? 0 : lanes.offsetTop) + row.offsetTop;
+        box.style.top = `${mix(top, height * 0.085 + i * (share + gap))}px`;
+        box.style.height = `${mix(row.offsetHeight, share)}px`;
+        box.style.setProperty("--open", String(open));
+      });
+      const split = viewOf(halves, "split");
+      const before = viewOf([lanes], kind, raceTime(DUEL_AT)).camera;
+      const camera = mix(main.camera, split.camera);
+      const tile = tileOf(lanes.querySelector<HTMLElement>("[data-ground]")!);
+      halves.forEach((half, i) => {
+        const lane = duelLanes[i];
+        const view = {
+          startLine: mix(main.startLine, split.startLine),
+          finishLine: mix(main.finishLine, split.finishLine),
+          noses: [mix(main.noses[lane], split.noses[i])],
+        };
+        // The pictures grow, so they go on from where they were in the lane.
+        const phase = before / tile - GROUND_SHIFT[lane % 3];
+        draw(half, view, (el) =>
+          "ground" in el.dataset
+            ? (phase - Math.floor(phase)) * tileOf(el) + camera - before
+            : (camera - before) * Number(el.dataset.scroll)
+        );
+      });
     };
     place.current();
-  }, [runners, isCompact, isSplit]);
+  }, [runners, isCompact, isSplit, duelKey]);
 
   useEffect(() => {
     if (!track.current) return;
@@ -291,6 +347,9 @@ export function RaceTrack({
       start ??= now;
       progress.current = Math.min(1, (now - start) / duration);
       place.current();
+      if (isSplit && progress.current >= SPOT_AT) {
+        layers.forEach((el) => el.classList.add(styles.spot));
+      }
       if (progress.current >= DUEL_AT && !lanes.classList.contains(styles.duel)) {
         // Legs and snow slow down too, but not the effects that start now.
         layers
@@ -326,9 +385,11 @@ export function RaceTrack({
         stage.style.transition = "transform 0.5s";
         stage.style.transform = "";
       }
-      layers.forEach((el) => el.classList.remove(styles.running, styles.duel, styles.won));
+      layers.forEach((el) => 
+        el.classList.remove(styles.running, styles.spot, styles.duel, styles.won)
+      );
     };
-  }, [isSpinning, isOver, roundId, spinMs, startDelayMs, isCompact]);
+  }, [isSpinning, isOver, roundId, spinMs, startDelayMs, isCompact, isSplit]);
 
   const overlay = isSpinning && (
     <div ref={finale} className="contents">

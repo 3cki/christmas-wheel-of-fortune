@@ -82,22 +82,26 @@ export function planRace(ids: string[], winnerId: string, seed: string): Runner[
   const others = ids.map((_, i) => i).filter((i) => winner >= 0 && i !== winner);
   const rival = others[Math.floor(random() * others.length)];
   return ids.map((_, i) => {
-    const finish = 0.78 + random() * 0.12;
+    const finish = 0.74 + random() * 0.1;
     const early = random();
     const late = random();
     // The sum of both waves decides who is fast at the end: the winner is, and
     // passes the rival shortly before the line.
     if (i === winner) {
-      const wave = 0.05 + early * 0.55;
+      const wave = 0.05 + early * 0.25;
       return { finish: 1, early: wave, late: 0.35 - wave, duel: "winner" };
     }
     if (i === rival) {
       const wave = -early * 0.6;
       return { finish: 0.97, early: wave, late: -0.3 - wave, duel: "rival" };
     }
-    return { finish, early: early * 1.1 - 0.55, late: late * 0.7 - 0.35 };
+    // Weak enough waves to be behind those two from `SPOT_AT` on.
+    return { finish, early: early * 0.8 - 0.4, late: late * 0.5 - 0.25 };
   });
 }
+
+/** Share of the running time after which the two of the duel are highlighted. */
+export const SPOT_AT = 0.48;
 
 /** Share of the running time after which the slow motion starts. */
 export const DUEL_AT = 0.6;
@@ -114,6 +118,11 @@ export function raceTime(p: number): number {
   const covered = (x: number, r: number) =>
     Math.min(x, DUEL_AT) + r - ((1 - slow) * r * r) / (2 * ramp) + slow * Math.max(0, x - DUEL_AT - ramp);
   return covered(x, r) / covered(1, ramp);
+}
+
+/** How far the split screen has opened, 0 to 1. */
+export function splitAt(p: number): number {
+  return smooth((p - DUEL_AT) / 0.12);
 }
 
 /** Zoom of the close-up at a share of the running time, up to about `max`. */
