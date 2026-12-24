@@ -7,8 +7,9 @@ import { useGameSession } from "./game-context";
 
 const TRANSITION_TIMING = "cubic-bezier(0.2, -0.17, 0, 1.03)";
 
-// Sub-component for wheel slices
-function WheelSlice({
+// One label per slice; the coloured wedges are a single conic-gradient on the
+// wheel (see wheelBackground), so a spin only rotates one composited layer.
+function WheelLabel({
   slice,
   index,
   totalSlices,
@@ -17,47 +18,23 @@ function WheelSlice({
   index: number;
   totalSlices: number;
 }) {
-  const sliceAngle = 360 / totalSlices;
-  const rotation = index * sliceAngle;
-
-  // Calculate clip-path polygon for a wedge
-  // Using half the slice angle to calculate the y-offset from center
-  const halfAngleRad = ((sliceAngle / 2) * Math.PI) / 180;
-  const yOffset = 50 * Math.tan(halfAngleRad);
-  const topY = 50 - yOffset - 1; // small overlap to avoid gaps
-  const bottomY = 50 + yOffset + 1;
-  // A wedge of 180° or more can't be a triangle: use the left half, or all of it.
-  const clipPath =
-    totalSlices === 1
-      ? "none"
-      : totalSlices === 2
-        ? "polygon(0% -1%, 50% -1%, 50% 101%, 0% 101%)"
-        : `polygon(0% ${topY}%, 50% 50%, 0% ${bottomY}%)`;
-
   return (
-    <div className="text-xl font-bold tracking-wide">
-      {/* Background slice */}
-      <div
-        className={styles.sector}
-        style={{
-          zIndex: -1,
-          transform: `rotate(${rotation + 90}deg)`,
-          clipPath,
-          borderRadius: "50%",
-          backgroundColor: slice.color,
-        }}
-      />
-      {/* Label */}
-      <div
-        className={styles.sector}
-        style={{
-          transform: `rotate(${rotation}deg)`,
-        }}
-      >
-        <p className={styles.bonusSector}>{slice.label}</p>
-      </div>
+    <div
+      className={`${styles.sector} text-xl font-bold tracking-wide`}
+      style={{ transform: `rotate(${index * (360 / totalSlices)}deg)` }}
+    >
+      <p className={styles.bonusSector}>{slice.label}</p>
     </div>
   );
+}
+
+/** Slice i is centred at i × (360 / n) degrees, clockwise from the top. */
+function wheelBackground(slices: WheelSliceData[]): string {
+  const step = 360 / slices.length;
+  const stops = slices
+    .map((s, i) => `${s.color} ${(i * step).toFixed(3)}deg ${((i + 1) * step).toFixed(3)}deg`)
+    .join(", ");
+  return `conic-gradient(from ${(-step / 2).toFixed(3)}deg, ${stops})`;
 }
 
 export default function Wheel({ slices }: { slices: WheelSliceData[] }) {
@@ -85,11 +62,12 @@ export default function Wheel({ slices }: { slices: WheelSliceData[] }) {
           className={styles.wheel}
           style={{
             transform: `rotate(${angle}deg)`,
+            backgroundImage: wheelBackground(slices),
             transition: `transform ${settings.spinDurationMs}ms ${TRANSITION_TIMING}`,
           }}
         >
           {slices.map((slice, index) => (
-            <WheelSlice
+            <WheelLabel
               key={`${slice.categoryId}-${index}`}
               slice={slice}
               index={index}
