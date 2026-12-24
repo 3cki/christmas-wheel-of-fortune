@@ -19,8 +19,9 @@ export async function proxy(request: NextRequest) {
   return NextResponse.redirect(login);
 }
 
+// The phone fetches the manifest without cookies, so it must stay public.
 export const config = {
   matcher: [
-    "/((?!login|_next/static|_next/image|favicon.ico|img/|lottie/|pokerchip.svg).*)",
+    "/((?!login|_next/static|_next/image|favicon.ico|manifest.webmanifest|img/|lottie/|pokerchip.svg).*)",
   ],
 };
