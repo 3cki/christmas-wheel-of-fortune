@@ -98,6 +98,8 @@ const roundSchema = z.object({
   spinMs: z.number(),
   /** False once the round is finished; the track still shows its result. */
   open: z.boolean(),
+  /** Finished, and the remote still asks who got a present for it. */
+  asksForGifts: z.boolean().default(false),
   step: z.enum(["intro", "challenge"]),
   showAnswer: z.boolean(),
   questionId: z.string().nullable(),
@@ -238,6 +240,7 @@ export const liveCommandSchema = z.discriminatedUnion("type", [
     strokes: z.array(strokeSchema).max(MAX_STROKES),
   }),
   z.object({ type: z.literal("close"), roundId }),
+  z.object({ type: z.literal("giftsDone"), roundId }),
   z.object({
     type: z.literal("addParticipant"),
     id: participantId,

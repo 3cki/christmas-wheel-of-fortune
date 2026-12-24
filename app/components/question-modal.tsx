@@ -5,6 +5,7 @@ import { Button, useDraggable } from "@heroui/react";
 import { SpeakerWaveIcon } from "@heroicons/react/24/solid";
 import { parseCategoryConfig } from "@/lib/game-types";
 import { type RoundView, useRound } from "@/app/hooks/use-round";
+import { useCloseRound } from "@/app/hooks/use-close-round";
 import { useSentenceAudio } from "@/app/hooks/use-sentence-audio";
 import { useGameSession } from "./game-context";
 import { DrawContent } from "./draw-tv";
@@ -23,7 +24,6 @@ function CategoryImage({ src }: { src: string }) {
 /** Shows the current round on the TV: the category first, then the challenge. */
 export default function QuestionModal() {
   const session = useGameSession();
-  const { send } = useLiveGame();
   const current = useRound();
   const isOpen = current !== null;
 
@@ -33,6 +33,7 @@ export default function QuestionModal() {
     setLast(current);
   }
   const view = current ?? last;
+  const closing = useCloseRound(view);
 
   // useDraggable types its ref as non-null; React fills it on mount.
   const targetRef = useRef<HTMLElement>(null!);
@@ -46,7 +47,7 @@ export default function QuestionModal() {
     <BaseModal
       isOpen={isOpen}
       onOpenChange={(open) => {
-        if (!open) send({ type: "close", roundId: round.id });
+        if (!open) closing.ask();
       }}
       title={category.label}
       color={category.color}
@@ -58,6 +59,7 @@ export default function QuestionModal() {
       footer={
         <RoundActions
           view={view}
+          closing={closing}
           questionCount={session.questions.filter((q) => q.categoryId === category.id).length}
         />
       }

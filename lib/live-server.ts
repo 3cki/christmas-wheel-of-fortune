@@ -203,17 +203,29 @@ async function updateSanta(
   });
 }
 
-/** Closes the round. If a present was played for, someone may have won it. */
+/**
+ * Closes the round. If a present was played for, someone may have won it.
+ * Otherwise the remote asks for the gift counts, unless it was skipped.
+ */
 function closeRound(sessionId: string, roundId: string): Promise<void> {
   return updateState(sessionId, (state) => {
     const { round } = state;
     if (!round?.open || round.id !== roundId) return null;
-    const isPlayed = round.step === "challenge" && state.santa.phase === "present";
+    const isPlayed = round.step === "challenge";
+    const isForPresent = isPlayed && state.santa.phase === "present";
     return {
       ...state,
-      round: { ...round, open: false },
-      santa: isPlayed ? { ...state.santa, phase: "award" } : state.santa,
+      round: { ...round, open: false, asksForGifts: isPlayed && !isForPresent },
+      santa: isForPresent ? { ...state.santa, phase: "award" } : state.santa,
     };
+  });
+}
+
+function finishGifts(sessionId: string, roundId: string): Promise<void> {
+  return updateState(sessionId, (state) => {
+    const { round } = state;
+    if (round?.id !== roundId || !round.asksForGifts) return null;
+    return { ...state, round: { ...round, asksForGifts: false } };
   });
 }
 
@@ -235,6 +247,7 @@ function startRound(session: GameSession, next: NextSpin): LiveRound | null {
     startedAt: Date.now(),
     spinMs: session.settings.spinDurationMs,
     open: true,
+    asksForGifts: false,
     step: "intro",
     showAnswer: false,
     questionId: null,
@@ -589,6 +602,8 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
       return setInk(sessionId, command);
     case "close":
       return closeRound(sessionId, command.roundId);
+    case "giftsDone":
+      return finishGifts(sessionId, command.roundId);
     case "addParticipant":
       await db
         .insert(participants)

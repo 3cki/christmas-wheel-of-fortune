@@ -16,6 +16,7 @@ import {
   sheetStyle,
 } from "@/lib/draw";
 import { cardColor } from "@/lib/card-color";
+import { useCloseRound } from "@/app/hooks/use-close-round";
 import type { RoundView } from "@/app/hooks/use-round";
 import { useSheet } from "@/app/hooks/use-sheet";
 import { useLiveGame } from "./live-game";
@@ -36,6 +37,7 @@ const TOOL = "flex h-11 min-w-0 items-center justify-center rounded-xl";
 export function DrawPad({ view }: { view: RoundView }) {
   const { round, category } = view;
   const { send } = useLiveGame();
+  const closing = useCloseRound(view);
   const [sheet, setSheet] = useState(round.drawing.sheet ?? { width: SHEET, height: SHEET });
   const [pen, setPen] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -239,7 +241,12 @@ export function DrawPad({ view }: { view: RoundView }) {
             <TrashIcon className="size-6" />
           </button>
         </div>
-        <RoundActions view={view} questionCount={0} className="h-11 min-w-0 px-3 text-base font-semibold" />
+        <RoundActions
+          view={view}
+          closing={closing}
+          questionCount={0}
+          className="h-11 min-w-0 px-3 text-base font-semibold"
+        />
       </div>
       <div ref={spaceRef} className="@container-size flex min-h-0 flex-1 items-center justify-center">
         <canvas

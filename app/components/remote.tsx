@@ -11,10 +11,12 @@ import {
 } from "@heroicons/react/24/solid";
 import { type GameSession, parseCategoryConfig } from "@/lib/game-types";
 import type { LiveSnapshot } from "@/lib/live";
+import { useCloseRound } from "@/app/hooks/use-close-round";
 import { type RoundView, useRound } from "@/app/hooks/use-round";
 import { useWakeLock } from "@/app/hooks/use-wake-lock";
 import { useGameSession } from "./game-context";
 import { DrawPad } from "./draw-pad";
+import { GiftPrompt } from "./gift-prompt";
 import { GeoIntro, GeoSummary } from "./geo-remote";
 import { LiveGameProvider, useLiveGame } from "./live-game";
 import { PlaceInputs, formatDistance } from "./place-inputs";
@@ -98,12 +100,16 @@ function Panels() {
 }
 
 function RoundPanel() {
-  const { isSpinning } = useLiveGame();
+  const { isSpinning, state, participants } = useLiveGame();
+  const { round } = state;
   const view = useRound();
   const santa = useSanta();
   if (view) return <RoundCard view={view} />;
   if (isSpinning) return <RacePanel />;
   if (santa.view) return <SantaCard view={santa.view} />;
+  if (round?.asksForGifts && !santa.current && participants.length > 0) {
+    return <GiftPrompt key={round.id} round={round} />;
+  }
   return <SpinPanel />;
 }
 
@@ -179,6 +185,7 @@ function SpinPanel() {
 function RoundCard({ view }: { view: RoundView }) {
   const session = useGameSession();
   const { pending, send } = useLiveGame();
+  const closing = useCloseRound(view);
   const { round, category } = view;
 
   return (
@@ -205,6 +212,7 @@ function RoundCard({ view }: { view: RoundView }) {
         )}
         <RoundActions
           view={view}
+          closing={closing}
           questionCount={session.questions.filter((q) => q.categoryId === category.id).length}
           className="h-14 flex-1 text-base font-semibold"
           hideAnother={category.kind === "geo"}
