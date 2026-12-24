@@ -1,0 +1,337 @@
+"use client";
+
+import { useState } from "react";
+import { Button, Input } from "@heroui/react";
+import {
+  MinusIcon,
+  PencilSquareIcon,
+  PlusIcon,
+  SpeakerWaveIcon,
+  TrashIcon,
+} from "@heroicons/react/24/solid";
+import { type GameSession, parseCategoryConfig } from "@/lib/game-types";
+import type { LiveSnapshot } from "@/lib/live";
+import { type RoundView, useRound } from "@/app/hooks/use-round";
+import { useWakeLock } from "@/app/hooks/use-wake-lock";
+import { useGameSession } from "./game-context";
+import { LiveGameProvider, useLiveGame } from "./live-game";
+import { PlaceInputs, formatDistance } from "./place-inputs";
+import { RoundActions } from "./round-actions";
+
+/** The TV learns of a spin up to one poll later, so wait that long for it. */
+const SPIN_DELAY_MS = 800;
+
+/**
+ * Remote control for a phone. Two equal halves along the long side of the
+ * screen, so on an unfolded iPhone Duo nothing sits across the hinge: left
+ * and right when held sideways, top and bottom when held upright.
+ */
+export default function Remote({
+  session,
+  initial,
+}: {
+  session: GameSession;
+  initial: LiveSnapshot;
+}) {
+  const { settings } = session;
+  useWakeLock();
+
+  return (
+    <LiveGameProvider session={session} initial={initial} spinDelayMs={SPIN_DELAY_MS}>
+      <div
+        className="h-dvh touch-manipulation select-none pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+        style={{
+          backgroundImage: `linear-gradient(to bottom, ${settings.backgroundFrom}, ${settings.backgroundTo})`,
+        }}
+      >
+        <main className="grid h-full portrait:grid-rows-2 landscape:grid-cols-2">
+          <section className="min-h-0 min-w-0 p-3" aria-label="Spiel">
+            <RoundPanel />
+          </section>
+          <section className="min-h-0 min-w-0 p-3" aria-label="Teilnehmer">
+            <ParticipantsPanel />
+          </section>
+        </main>
+        <ConnectionNotice />
+      </div>
+    </LiveGameProvider>
+  );
+}
+
+function ConnectionNotice() {
+  const { isOnline } = useLiveGame();
+  if (isOnline) return null;
+  return (
+    <p
+      role="status"
+      className="fixed inset-x-0 top-[env(safe-area-inset-top)] z-50 bg-danger p-2 text-center text-base text-white"
+    >
+      Keine Verbindung. Neuer Versuch läuft...
+    </p>
+  );
+}
+
+function RoundPanel() {
+  const { isSpinning } = useLiveGame();
+  const view = useRound();
+  if (view) return <RoundCard view={view} />;
+  return <SpinPanel isSpinning={isSpinning} />;
+}
+
+function SpinPanel({ isSpinning }: { isSpinning: boolean }) {
+  const { categories, settings } = useGameSession();
+  const { state, pending, send } = useLiveGame();
+  const hasCategories = categories.some((c) => c.enabled);
+  // An open round without a card yet: its category is still being loaded.
+  const isWaiting = isSpinning || pending === "spin" || state.round?.open === true;
+
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-4">
+      <button
+        type="button"
+        aria-label="Rad drehen"
+        disabled={isWaiting || !hasCategories}
+        onClick={() => send({ type: "spin" })}
+        className="flex aspect-square h-[70%] max-h-72 items-center justify-center rounded-full border-8 border-amber-300 bg-white p-6 text-8xl shadow-2xl transition-transform active:scale-95 disabled:opacity-60"
+      >
+        {settings.spinImageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            alt=""
+            draggable={false}
+            src={settings.spinImageUrl}
+            className={`h-full w-full object-contain ${isWaiting ? "animate-spin" : ""}`}
+          />
+        ) : (
+          <span aria-hidden className={isWaiting ? "animate-spin" : ""}>
+            🎄
+          </span>
+        )}
+      </button>
+      <p className="text-2xl font-bold text-white" aria-live="polite">
+        {!hasCategories
+          ? "Keine aktiven Kategorien"
+          : isWaiting
+            ? "Das Rad dreht sich..."
+            : "Rad drehen"}
+      </p>
+    </div>
+  );
+}
+
+function RoundCard({ view }: { view: RoundView }) {
+  const session = useGameSession();
+  const { pending, send } = useLiveGame();
+  const { round, category } = view;
+
+  return (
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
+      <h1
+        className="shrink-0 px-4 py-3 text-xl font-bold text-white"
+        style={{ backgroundColor: category.color }}
+      >
+        {category.label}
+      </h1>
+      <div className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto p-4 text-center">
+        <RoundSummary view={view} />
+      </div>
+      <div className="flex shrink-0 flex-wrap gap-2 border-t border-gray-200 p-3">
+        {round.step === "intro" && (
+          <Button
+            variant="flat"
+            className="h-14 flex-1 text-base font-semibold"
+            isDisabled={pending !== null}
+            onPress={() => send({ type: "close", roundId: round.id })}
+          >
+            Überspringen
+          </Button>
+        )}
+        <RoundActions
+          view={view}
+          questionCount={session.questions.filter((q) => q.categoryId === category.id).length}
+          className="h-14 flex-1 text-base font-semibold"
+        />
+      </div>
+    </div>
+  );
+}
+
+/** What the TV shows, in short. */
+function RoundSummary({ view }: { view: RoundView }) {
+  const { pending, send } = useLiveGame();
+  const { round, category, question, isInstructionOnly } = view;
+
+  if (round.step === "intro" || isInstructionOnly) {
+    return <p className="my-auto text-lg">{category.description}</p>;
+  }
+
+  switch (category.kind) {
+    case "letter":
+      return <p className="my-auto text-8xl font-bold text-primary">{round.letter}</p>;
+
+    case "photo":
+    case "question": {
+      const prompt = question?.prompt || parseCategoryConfig("photo", category.config).prompt;
+      return (
+        <>
+          {prompt && <p className="text-lg">{prompt}</p>}
+          {question?.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              alt=""
+              draggable={false}
+              src={question.imageUrl}
+              className="min-h-24 max-w-full flex-1 rounded-lg object-contain"
+            />
+          )}
+          {round.showAnswer && question?.answer && (
+            <p className="text-2xl font-bold text-primary">{question.answer}</p>
+          )}
+          {round.showAnswer && question?.answerUrl && (
+            <a
+              href={question.answerUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-lg text-primary underline"
+            >
+              Link zur Lösung
+            </a>
+          )}
+        </>
+      );
+    }
+
+    case "translate":
+      return (
+        <div className="my-auto flex flex-col items-center gap-3">
+          {round.translation ? (
+            <Button
+              color="primary"
+              className="h-20 text-xl font-semibold"
+              isLoading={pending === "play"}
+              isDisabled={pending !== null}
+              startContent={pending !== "play" && <SpeakerWaveIcon className="h-8 w-8" />}
+              onPress={() => send({ type: "play", roundId: round.id })}
+            >
+              Am Fernseher abspielen
+            </Button>
+          ) : (
+            <p className="text-lg text-danger">{round.error}</p>
+          )}
+          {round.showAnswer && round.translation && (
+            <p className="text-2xl font-bold text-primary">{round.translation.answer}</p>
+          )}
+        </div>
+      );
+
+    case "distance":
+      return (
+        <>
+          <PlaceInputs round={round} />
+          {round.error && <p className="text-lg text-danger">{round.error}</p>}
+          {round.showAnswer && round.distance !== null && (
+            <p className="text-3xl font-bold text-primary">{formatDistance(round.distance)}</p>
+          )}
+        </>
+      );
+
+    default:
+      return null;
+  }
+}
+
+function ParticipantsPanel() {
+  const { participants, send } = useLiveGame();
+  const [name, setName] = useState("");
+  // Removing sits behind this switch, so nobody disappears by a stray tap.
+  const [isEditing, setIsEditing] = useState(false);
+
+  const add = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = name.trim().slice(0, 60);
+    if (!trimmed) return;
+    send({ type: "addParticipant", id: crypto.randomUUID(), name: trimmed });
+    setName("");
+  };
+
+  return (
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
+      <div className="flex shrink-0 items-center justify-between px-4 py-2">
+        <h2 className="text-xl font-bold">Geschenke</h2>
+        <Button
+          isIconOnly
+          variant={isEditing ? "solid" : "light"}
+          color={isEditing ? "primary" : "default"}
+          className="h-11 w-11"
+          aria-label="Teilnehmer bearbeiten"
+          aria-pressed={isEditing}
+          onPress={() => setIsEditing((v) => !v)}
+        >
+          <PencilSquareIcon className="h-6 w-6" />
+        </Button>
+      </div>
+      {/* Order of joining, not of gifts: rows must not move under the finger. */}
+      <ul className="min-h-0 flex-1 overflow-y-auto border-t border-gray-200">
+        {participants.length === 0 && (
+          <li className="p-4 text-center text-lg text-default-500">Noch keine Teilnehmer</li>
+        )}
+        {participants.map((p) => (
+          <li key={p.id} className="flex items-center gap-2 border-b border-gray-100 px-4 py-1.5">
+            <span className="min-w-0 flex-1 truncate text-lg font-medium">{p.name}</span>
+            {isEditing ? (
+              <Button
+                isIconOnly
+                color="danger"
+                variant="flat"
+                className="h-12 w-12"
+                aria-label={`${p.name} entfernen`}
+                onPress={() => send({ type: "removeParticipant", id: p.id })}
+              >
+                <TrashIcon className="h-6 w-6" />
+              </Button>
+            ) : (
+              <>
+                <Button
+                  isIconOnly
+                  color="danger"
+                  variant="flat"
+                  className="h-12 w-12"
+                  aria-label={`Ein Geschenk weniger für ${p.name}`}
+                  onPress={() => send({ type: "changeGifts", id: p.id, delta: -1 })}
+                >
+                  <MinusIcon className="h-6 w-6" />
+                </Button>
+                <span className="w-8 text-center text-xl font-bold">{p.gifts}</span>
+                <Button
+                  isIconOnly
+                  color="primary"
+                  className="h-12 w-12"
+                  aria-label={`Ein Geschenk mehr für ${p.name}`}
+                  onPress={() => send({ type: "changeGifts", id: p.id, delta: 1 })}
+                >
+                  <PlusIcon className="h-6 w-6" />
+                </Button>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+      {isEditing && (
+        <form className="flex shrink-0 gap-2 border-t border-gray-200 p-3" onSubmit={add}>
+          <Input
+            size="lg"
+            variant="bordered"
+            value={name}
+            onValueChange={setName}
+            placeholder="Name eingeben"
+            aria-label="Neuer Teilnehmer"
+            autoComplete="off"
+          />
+          <Button color="primary" type="submit" className="h-12">
+            Hinzufügen
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}

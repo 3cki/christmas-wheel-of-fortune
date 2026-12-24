@@ -5,45 +5,24 @@ import { Button, Input } from "@heroui/react";
 import { TrashIcon, MinusIcon, PlusIcon } from "@heroicons/react/24/solid";
 import clsx from "clsx";
 import type { GameParticipant as Participant } from "@/lib/game-types";
-import {
-  addParticipantAction,
-  changeGiftsAction,
-  removeParticipantAction,
-} from "@/app/admin/actions";
-import { useGameSession } from "./game-context";
+import { useLiveGame } from "./live-game";
 
 interface ParticipantActions {
   remove: (id: string) => void;
   changeGifts: (id: string, delta: number) => void;
 }
 
-function logError(error: unknown) {
-  console.error("Teilnehmer konnten nicht gespeichert werden:", error);
-}
-
 // Changes show at once and are saved to the session in the background.
 export default function Table() {
-  const session = useGameSession();
-  const [participants, setParticipants] = useState<Participant[]>(session.participants);
+  const { participants, send } = useLiveGame();
 
   const actions: ParticipantActions = {
-    remove: (id) => {
-      setParticipants((list) => list.filter((p) => p.id !== id));
-      removeParticipantAction(id).catch(logError);
-    },
-    changeGifts: (id, delta) => {
-      setParticipants((list) =>
-        list.map((p) => (p.id === id ? { ...p, gifts: p.gifts + delta } : p))
-      );
-      changeGiftsAction(id, delta).catch(logError);
-    },
+    remove: (id) => send({ type: "removeParticipant", id }),
+    changeGifts: (id, delta) => send({ type: "changeGifts", id, delta }),
   };
 
-  const add = (name: string) => {
-    const participant = { id: crypto.randomUUID(), name, gifts: 0 };
-    setParticipants((list) => [...list, participant]);
-    addParticipantAction(session.id, participant.id, name).catch(logError);
-  };
+  const add = (name: string) =>
+    send({ type: "addParticipant", id: crypto.randomUUID(), name });
 
   // Sort participants by gifts (descending)
   const sortedParticipants = useMemo(() => {

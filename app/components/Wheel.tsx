@@ -2,8 +2,9 @@
 
 import styles from "./Wheel.module.css";
 import type { WheelSlice as WheelSliceData } from "@/lib/game-types";
-import { useWheelSpin } from "@/app/hooks/use-wheel-spin";
+import { useWheelAngle } from "@/app/hooks/use-wheel-angle";
 import { useGameSession } from "./game-context";
+import { useLiveGame } from "./live-game";
 
 const TRANSITION_TIMING = "cubic-bezier(0.2, -0.17, 0, 1.03)";
 
@@ -39,7 +40,8 @@ function wheelBackground(slices: WheelSliceData[]): string {
 
 export default function Wheel({ slices }: { slices: WheelSliceData[] }) {
   const { settings } = useGameSession();
-  const { angle, spin, isSpinning } = useWheelSpin(slices, settings.spinDurationMs);
+  const { state, isSpinning, pending, send } = useLiveGame();
+  const angle = useWheelAngle(slices, state.round);
 
   return (
     <div className="w-3/5">
@@ -47,8 +49,8 @@ export default function Wheel({ slices }: { slices: WheelSliceData[] }) {
         <div className={styles.arrow} />
         <button
           className={`${styles.middlebutton} text-5xl cursor-pointer`}
-          onClick={spin}
-          disabled={isSpinning}
+          onClick={() => send({ type: "spin" })}
+          disabled={isSpinning || pending !== null}
           aria-label="Spin the wheel"
         >
           {settings.spinImageUrl ? (

@@ -31,8 +31,8 @@ See `.env.example`.
 - `DATABASE_URL` (pooled is fine, the client uses `prepare: false`); `DATABASE_URL_UNPOOLED` is preferred for migrations.
 - `ADMIN_PASSWORD` + `AUTH_SECRET`: single admin login. `lib/auth-token.ts` signs an HMAC cookie (Web Crypto, used by `proxy.ts` and the server).
 - `BLOB_STORE_ID` (OIDC, newer stores) or `BLOB_READ_WRITE_TOKEN`: admin image uploads go browser → Vercel Blob with presigned URLs (`uploadPresigned` + `handleUploadPresigned`/`issueSignedToken` in `/api/upload`). Stores are private by default: images are then saved as `/api/blob/<pathname>` and streamed to signed-in users; `BLOB_ACCESS=public` stores the public URL instead (`lib/blob.ts`).
-- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`: Maps JS + Places in the browser (`useGoogleMapsLoaded` in `app/components/providers/google-maps-provider.tsx`) and Places Details in `/api/distance`.
-- `GOOGLE_CREDENTIALS_JSON` (raw or base64 service account JSON, `lib/google.ts`) for `/api/translate` and `/api/tts`; falls back to Application Default Credentials.
+- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`: Maps JS + Places in the browser (`useGoogleMapsLoaded` in `app/components/providers/google-maps-provider.tsx`) and Places Details in `lib/distance.ts`.
+- `GOOGLE_CREDENTIALS_JSON` (raw or base64 service account JSON, `lib/google.ts`) for `lib/translate.ts` and `/api/tts`; falls back to Application Default Credentials.
 
 ## Architecture
 
@@ -40,21 +40,25 @@ Next.js 16 App Router (Turbopack) with React 19. UI is HeroUI v2 (the renamed Ne
 
 **Auth:** `proxy.ts` (Next 16's renamed middleware) requires the admin cookie on everything except `/login` and static assets; API routes get 401. Pages call `requireAdminPage()` and server actions `requireAdmin()` from `lib/auth.ts` again.
 
-**Data:** Drizzle on postgres.js. Schema `lib/db/schema.ts` (`settings` key/value with `activeSessionId`, `sessions` with a `settings` jsonb, `categories` with `kind` + `config` jsonb, `questions`, `participants`). Migrations in `drizzle/`. Reads in `lib/data.ts` (`loadSession` returns a `GameSession`), all writes are server actions in `app/admin/actions.ts` (validated with zod, then `revalidatePath("/", "layout")`). `lib/game-types.ts` holds the shared types plus zod schemas with defaults for session settings and each kind's config; always read stored jsonb through `parseSessionSettings` / `parseCategoryConfig`. `lib/seed.ts` is the "Beispielinhalte" template copied into new sessions (never read live).
+**Data:** Drizzle on postgres.js. Schema `lib/db/schema.ts` (`settings` key/value with `activeSessionId`, `sessions` with a `settings` jsonb, `categories` with `kind` + `config` jsonb, `questions`, `participants`, `live_states` with the running game). Migrations in `drizzle/`. Reads in `lib/data.ts` (`loadSession` returns a `GameSession`), all writes are server actions in `app/admin/actions.ts` (validated with zod, then `revalidatePath("/", "layout")`). `lib/game-types.ts` holds the shared types plus zod schemas with defaults for session settings and each kind's config; always read stored jsonb through `parseSessionSettings` / `parseCategoryConfig`. `lib/seed.ts` is the "Beispielinhalte" template copied into new sessions (never read live).
 
-**Routes:** `/` redirects to `/play/<activeSessionId>` (or `/admin`); `/wheeloffortune` is the old URL and renders the same page (browsers may cache the former permanent `/` → `/wheeloffortune` redirect, so it must not redirect back). `/play/[id]` renders `app/components/game.tsx` with the session in a React context (`game-context.tsx`). Admin: `/admin` (sessions), `/admin/sessions/[id]` (tabs: categories, settings, participants), `/admin/sessions/[id]/categories/[categoryId]` (category + kind config + question list, saved in one action that replaces the question list).
+**Routes:** `/` redirects to `/play/<activeSessionId>` (or `/admin`); `/wheeloffortune` is the old URL and renders the same page (browsers may cache the former permanent `/` → `/wheeloffortune` redirect, so it must not redirect back). `/play/[id]` renders `app/components/game.tsx` (the TV) with the session in a React context (`game-context.tsx`). `/remote/[id]` renders `app/components/remote.tsx` (the phone); `/remote` redirects to the active session's remote. Admin: `/admin` (sessions), `/admin/sessions/[id]` (tabs: categories, settings, participants), `/admin/sessions/[id]/categories/[categoryId]` (category + kind config + question list, saved in one action that replaces the question list).
 
-**Game flow:** `Wheel` → `useWheelSpin(slices, spinDurationMs)` picks a random slice (`buildWheelSlices`: enabled categories × `sliceRepeat`), rotates via CSS transition, and calls `endSpin(slice)`. `Game` watches `isSpinning`/`selectedSlice` in the Zustand store (`app/state/game-store.ts`, in-memory only) and opens `QuestionModal` with the category. The modal has an `intro` step and a `challenge` step, branching on `category.kind`:
+**Live state:** the running game belongs to the server, so the TV and the phone stay in step and either can control it. `lib/live.ts` has the state (`LiveState`, one `round` from spin to "Fertig"), the snapshot and the zod command schema; `lib/live-server.ts` runs commands (row lock per session, Google calls outside the lock, commands for an old round are ignored). `/api/live/[id]`: GET returns the snapshot, POST runs a command and returns the new snapshot. `LiveGameProvider` (`app/components/live-game.tsx`) polls every 500 ms (Vercel functions share no memory, so there is no push) and provides `useLiveGame()` with `send(command)`. Always read stored state through `parseLiveState`; give new fields a default, or a running round is dropped on deploy.
+
+**Game flow:** `spin` picks a category and a `pick` number on the server. `useWheelAngle` turns the wheel to that slice via CSS transition (`buildWheelSlices`: enabled categories × `sliceRepeat`), and `isSpinning` runs on each screen's own timer; the remote waits 800 ms longer so it doesn't spoil the result. After that `useRound()` returns the open round, shown by `QuestionModal` on the TV and `RoundCard` on the remote. Both use `RoundActions` for the buttons. A round has an `intro` and a `challenge` step, branching on `category.kind`:
 - `instruction`, and `photo`/`question` with no entries: description only.
 - `letter`: random letter from `config.letters`.
-- `photo` / `question`: `useQuestionSelection` picks from the category's questions by id without repeats until exhausted.
-- `translate`: `/api/translate?categoryId=` translates `config.sentence` into one of `config.languages`; `/api/tts` only voices that category's `ttsCode`s and short text, so it can't be an open TTS proxy.
-- `distance`: two `PlacesAutocomplete` picks, `/api/distance` returns the haversine distance.
+- `photo` / `question`: a question by id, without repeats until exhausted (`usedQuestionIds`).
+- `translate`: `lib/translate.ts` translates `config.sentence` into one of `config.languages`. The `play` command makes only the TV read it out (`useSentenceAudio`); `/api/tts` only voices that category's `ttsCode`s and short text, so it can't be an open TTS proxy.
+- `distance`: two `PlacesAutocomplete` picks on either screen, `lib/distance.ts` returns the haversine distance.
 
-Participants: `app/components/table.tsx` keeps local state and saves each change via server actions in the background.
+Participants change through live commands too, and show at once before the server answers.
 
-Adding a category kind: `CATEGORY_KINDS`, labels/help and a config schema in `lib/game-types.ts`, defaults in `newCategoryDefaults` (`lib/seed.ts`), an editor block in `app/admin/components/category-editor.tsx`, and a branch in `app/components/question-modal.tsx`.
+Remote layout: two equal halves along the long side of the screen, so nothing crosses the hinge of an unfolded iPhone Duo (Safari viewport about 951×543 sideways, 669×825 upright; folded 382×580). Fullscreen is on `<html>` (`useFullscreen`), because modals render into `<body>`.
 
-The modal resets its state when it opens by adjusting state during render (the `wasOpen` check), not in an effect: the React Compiler lint rules in `eslint-config-next` reject `setState` inside effects. HeroUI inputs validate natively by default; use `validationBehavior="aria"` with `isInvalid`, or the browser blocks the next form submit.
+Adding a category kind: `CATEGORY_KINDS`, labels/help and a config schema in `lib/game-types.ts`, defaults in `newCategoryDefaults` (`lib/seed.ts`), an editor block in `app/admin/components/category-editor.tsx`, a case in `drawChallenge` (`lib/live-server.ts`), and one each in `question-modal.tsx`, `remote.tsx` and the labels in `round-actions.tsx`.
+
+Adjust state during render (as `useWheelAngle` does), not in an effect: the React Compiler lint rules in `eslint-config-next` reject `setState` inside effects. HeroUI inputs validate natively by default; use `validationBehavior="aria"` with `isInvalid`, or the browser blocks the next form submit.
 
 The `@/` path alias maps to the repo root.

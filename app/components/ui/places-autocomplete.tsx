@@ -5,12 +5,15 @@ import { useGoogleMapsLoaded } from "../providers/google-maps-provider";
 
 interface PlacesAutocompleteProps {
   placeholder?: string;
+  /** The chosen place, shown when it was picked on another screen. */
+  value?: string;
   onPlaceSelect: (placeId: string, placeName: string) => void;
   isDisabled?: boolean;
 }
 
 export function PlacesAutocomplete({
   placeholder = "Ort suchen...",
+  value = "",
   onPlaceSelect,
   isDisabled = false,
 }: PlacesAutocompleteProps) {
@@ -56,6 +59,10 @@ export function PlacesAutocomplete({
       }
     };
   }, [isGoogleMapsLoaded, onPlaceSelect]);
+
+  useEffect(() => {
+    if (inputRef.current) inputRef.current.value = value;
+  }, [value]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {

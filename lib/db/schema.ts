@@ -71,3 +71,13 @@ export const participants = pgTable(
   },
   (t) => [index("participants_session_idx").on(t.sessionId)]
 );
+
+// The running game of a session, shared by the TV and the remote control
+// (lib/live.ts). One row per session, version goes up with every change.
+export const liveStates = pgTable("live_states", {
+  sessionId: uuid("session_id")
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: "cascade" }),
+  version: integer("version").notNull().default(0),
+  state: jsonb("state").notNull().default({}),
+});

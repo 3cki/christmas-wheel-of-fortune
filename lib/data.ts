@@ -69,6 +69,14 @@ export function isUuid(value: string): boolean {
   return UUID_PATTERN.test(value);
 }
 
+export async function sessionExists(id: string): Promise<boolean> {
+  const [row] = await getDb()
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(eq(sessions.id, id));
+  return Boolean(row);
+}
+
 export async function loadSession(id: string): Promise<GameSession | null> {
   if (!isUuid(id)) return null;
   const db = getDb();
