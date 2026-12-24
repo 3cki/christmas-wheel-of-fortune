@@ -2,7 +2,18 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Button, Card, CardBody, CardHeader, Input, Switch, Textarea } from "@heroui/react";
+import {
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  Chip,
+  Input,
+  Select,
+  SelectItem,
+  Switch,
+  Textarea,
+} from "@heroui/react";
 import { TrashIcon } from "@heroicons/react/24/solid";
 import {
   CATEGORY_KIND_HELP,
@@ -323,8 +334,46 @@ function GeoSettings({
       {/* The list of places hangs below the search and must not be cut off. */}
       <CardBody className="flex flex-col gap-4 overflow-visible">
         <Input label="Frage" value={config.prompt} onValueChange={(prompt) => set({ prompt })} />
+        <Select
+          label="Welche Orte kommen von selbst?"
+          className="max-w-md"
+          description="Auf der Fernbedienung lässt sich jede Runde auch etwas anderes wählen oder ein eigener Ort eingeben."
+          selectedKeys={[config.source]}
+          onSelectionChange={(keys) => {
+            const key = Array.from(keys)[0];
+            if (key === "popular" || key === "random") set({ source: key });
+          }}
+        >
+          <SelectItem key="popular">Bekannte Orte aus der Liste</SelectItem>
+          <SelectItem key="random">Irgendwo im Umkreis</SelectItem>
+        </Select>
+
+        <h3 className="font-semibold">Bekannte Orte ({config.places.length})</h3>
+        <ul className="flex flex-wrap gap-2">
+          {config.places.map((place, i) => (
+            <li key={`${place.name}-${i}`}>
+              <Chip
+                variant="flat"
+                onClose={() => set({ places: config.places.filter((_, j) => j !== i) })}
+              >
+                {place.name}
+              </Chip>
+            </li>
+          ))}
+        </ul>
+        {isLoaded && (
+          <PlacesAutocomplete
+            // Starts empty again after each place.
+            key={config.places.length}
+            label="Ort hinzufügen"
+            near={config}
+            onPlaceSelect={(place) => set({ places: [...config.places, place] })}
+          />
+        )}
+
+        <h3 className="font-semibold">Umkreis für „Irgendwo“</h3>
         <p className="text-sm text-default-500">
-          Die Orte werden zufällig aus einem Kreis gewählt. Mitte: <b>{config.areaName}</b>
+          Mitte: <b>{config.areaName}</b>
         </p>
         {isLoaded && (
           <PlacesAutocomplete

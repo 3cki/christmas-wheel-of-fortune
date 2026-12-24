@@ -43,13 +43,15 @@ export type LiveGuess = z.infer<typeof guessSchema>;
 const geoSchema = z.object({
   /** Goes up with every new place, so late answers for the last one are dropped. */
   draw: z.number().int().default(0),
+  /** Where the TV should look. Null for anywhere in the area. The TV must not show it. */
+  target: placeSchema.nullable().default(null),
   /** Null while the TV looks for a place. */
   spot: spotSchema.nullable().default(null),
   guesses: z.array(guessSchema).default([]),
 });
 export type LiveGeo = z.infer<typeof geoSchema>;
 
-export const NO_GEO: LiveGeo = { draw: 0, spot: null, guesses: [] };
+export const NO_GEO: LiveGeo = { draw: 0, target: null, spot: null, guesses: [] };
 
 const roundSchema = z.object({
   id: z.string(),
@@ -87,8 +89,6 @@ export const RANDOM_SPIN: NextSpin = { only: null, exclude: [] };
 export const liveStateSchema = z.object({
   round: roundSchema.nullable().default(null),
   usedQuestionIds: z.array(z.string()).default([]),
-  /** Words of "draw" rounds that were already up. */
-  usedWords: z.array(z.string()).default([]),
   next: nextSpinSchema.default(RANDOM_SPIN),
   santa: santaSchema.default(santaSchema.parse({})),
 });
@@ -121,6 +121,14 @@ export interface LiveSnapshot {
   participants: GameParticipant[];
 }
 
+/** Which kind of place a "geo" round goes to; left out, the category decides. */
+const geoChoiceSchema = z.discriminatedUnion("source", [
+  z.object({ source: z.literal("popular") }),
+  z.object({ source: z.literal("random") }),
+  z.object({ source: z.literal("own"), place: placeSchema }),
+]);
+export type GeoChoice = z.infer<typeof geoChoiceSchema>;
+
 const roundId = z.string().max(100);
 const participantId = z.string().uuid();
 const presentId = z.string().uuid();
@@ -134,8 +142,8 @@ export const liveCommandSchema = z.discriminatedUnion("type", [
     only: z.string().uuid().nullable(),
     exclude: z.array(z.string().uuid()).max(200),
   }),
-  z.object({ type: z.literal("challenge"), roundId }),
-  z.object({ type: z.literal("another"), roundId }),
+  z.object({ type: z.literal("challenge"), roundId, geo: geoChoiceSchema.optional() }),
+  z.object({ type: z.literal("another"), roundId, geo: geoChoiceSchema.optional() }),
   z.object({ type: z.literal("reveal"), roundId }),
   z.object({ type: z.literal("play"), roundId }),
   z.object({

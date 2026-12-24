@@ -11,7 +11,9 @@ import {
   parseCategoryConfig,
 } from "./game-types";
 import {
+  type GeoChoice,
   type LiveCommand,
+  type LivePlace,
   type LiveRound,
   type LiveSnapshot,
   type LiveState,
@@ -83,10 +85,7 @@ function updateRound(
   sessionId: string,
   roundId: string,
   change: (round: LiveRound, state: LiveState) => Partial<LiveRound> | null,
-  used?: (
-    state: LiveState,
-    round: LiveRound
-  ) => Partial<Pick<LiveState, "usedQuestionIds" | "usedWords">>
+  usedQuestionIds?: (state: LiveState, round: LiveRound) => string[]
 ): Promise<void> {
   return updateState(sessionId, (state) => {
     const { round } = state;
@@ -94,7 +93,11 @@ function updateRound(
     const changed = change(round, state);
     if (!changed) return null;
     const next = { ...round, ...changed };
-    return { ...state, round: next, ...used?.(state, next) };
+    return {
+      ...state,
+      round: next,
+      usedQuestionIds: usedQuestionIds?.(state, next) ?? state.usedQuestionIds,
+    };
   });
 }
 
@@ -206,21 +209,63 @@ function pickQuestion(
   return randomOf(fresh.length ? fresh : others.length ? others : all);
 }
 
+/** Places and words share the list of used questions, so they need ids of their own. */
+const placeId = (category: GameCategory, place: LivePlace) => `${category.id}/${place.name}`;
+const wordId = (category: GameCategory, word: string) => `${category.id}/${word}`;
+
 function wordsOf(category: GameCategory): string[] {
   const { words } = parseCategoryConfig("draw", category.config);
   return words.length ? words : DEFAULT_WORDS;
 }
 
-/** A random word, without repeats until the list runs out. */
 function pickWord(category: GameCategory, used: string[], current: string): string {
   const words = wordsOf(category);
   const others = words.filter((w) => w !== current);
-  const fresh = others.filter((w) => !used.includes(w));
+  const fresh = others.filter((w) => !used.includes(wordId(category, w)));
   return randomOf(fresh.length ? fresh : others.length ? others : words);
 }
 
+/** Where a "geo" round goes, or null for anywhere in the category's area. */
+function pickTarget(
+  category: GameCategory,
+  used: string[],
+  current: LivePlace | null,
+  choice?: GeoChoice
+): LivePlace | null {
+  if (choice?.source === "own") return choice.place;
+  const { source, places } = parseCategoryConfig("geo", category.config);
+  if ((choice?.source ?? source) === "random" || places.length === 0) return null;
+  const others = places.filter((p) => p.name !== current?.name);
+  const fresh = others.filter((p) => !used.includes(placeId(category, p)));
+  return randomOf(fresh.length ? fresh : others.length ? others : places);
+}
+
+/** What a round drew, and the pool it came from, to avoid repeats. */
+function drawnFrom(session: GameSession, category: GameCategory, round: LiveRound) {
+  if (category.kind === "geo") {
+    const { places } = parseCategoryConfig("geo", category.config);
+    const { target } = round.geo;
+    return { pool: places.map((p) => placeId(category, p)), id: target && placeId(category, target) };
+  }
+  if (category.kind === "draw") {
+    return {
+      pool: wordsOf(category).map((w) => wordId(category, w)),
+      id: wordId(category, round.drawing.word),
+    };
+  }
+  const own = session.questions.filter((q) => q.categoryId === category.id);
+  return {
+    pool: kindHasQuestions(category.kind) ? own.map((q) => q.id) : [],
+    id: round.questionId,
+  };
+}
+
 /** Draws the content of a challenge: the first one, or another one. */
-async function drawChallenge(session: GameSession, roundId: string, another: boolean) {
+async function drawChallenge(
+  session: GameSession,
+  { type, roundId, geo: choice }: Extract<LiveCommand, { type: "challenge" | "another" }>
+) {
+  const another = type === "another";
   const { state } = await loadLive(session.id);
   const category = session.categories.find((c) => c.id === state.round?.categoryId);
   if (!category || state.round?.id !== roundId) return;
@@ -267,14 +312,22 @@ async function drawChallenge(session: GameSession, roundId: string, another: boo
         case "distance":
           return { ...base, places: [null, null], distance: null };
         case "geo":
-          return { ...base, geo: { ...NO_GEO, draw: round.geo.draw + 1 }, error: "" };
+          return {
+            ...base,
+            geo: {
+              ...NO_GEO,
+              draw: round.geo.draw + 1,
+              target: pickTarget(category, current.usedQuestionIds, round.geo.target, choice),
+            },
+            error: "",
+          };
         case "draw":
           return {
             ...base,
             drawing: {
               ...NO_DRAWING,
               draw: round.drawing.draw + 1,
-              word: pickWord(category, current.usedWords, round.drawing.word),
+              word: pickWord(category, current.usedQuestionIds, round.drawing.word),
             },
           };
         default:
@@ -282,24 +335,15 @@ async function drawChallenge(session: GameSession, roundId: string, another: boo
       }
     },
     (current, round) => {
-      if (category.kind === "draw") {
-        const words = wordsOf(category);
-        const exhausted = words.every((w) => current.usedWords.includes(w));
-        const used = exhausted
-          ? current.usedWords.filter((w) => !words.includes(w))
-          : current.usedWords;
-        return { usedWords: [...used, round.drawing.word] };
-      }
-      if (!kindHasQuestions(category.kind) || !round.questionId) return {};
-      const own = new Set(
-        session.questions.filter((q) => q.categoryId === category.id).map((q) => q.id)
-      );
+      const { pool, id } = drawnFrom(session, category, round);
+      const own = new Set(pool);
+      if (!id || !own.has(id)) return current.usedQuestionIds;
       // Pool used up: start this category over.
       const exhausted = [...own].every((id) => current.usedQuestionIds.includes(id));
       const used = exhausted
         ? current.usedQuestionIds.filter((id) => !own.has(id))
         : current.usedQuestionIds;
-      return { usedQuestionIds: [...used, round.questionId] };
+      return [...used, id];
     }
   );
 }
@@ -352,7 +396,9 @@ function setInk(
   return updateRound(sessionId, roundId, ({ step, drawing }) => {
     if (step !== "challenge" || drawing.draw !== draw) return null;
     if (at > drawing.strokes.length || at + strokes.length > MAX_STROKES) return null;
-    return { drawing: { ...drawing, sheet, strokes: [...drawing.strokes.slice(0, at), ...strokes] } };
+    return {
+      drawing: { ...drawing, sheet, strokes: [...drawing.strokes.slice(0, at), ...strokes] },
+    };
   });
 }
 
@@ -377,7 +423,7 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
     case "challenge":
     case "another": {
       const session = await loadSession(sessionId);
-      if (session) await drawChallenge(session, command.roundId, command.type === "another");
+      if (session) await drawChallenge(session, command);
       return;
     }
     case "reveal":

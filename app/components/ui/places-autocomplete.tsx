@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import type { GeoArea } from "@/lib/geo";
 import type { LivePlace } from "@/lib/live";
 
 interface PlacesAutocompleteProps {
@@ -8,6 +9,8 @@ interface PlacesAutocompleteProps {
   placeholder?: string;
   /** Name of the chosen place, also when it was picked on another screen. */
   value?: string;
+  /** Places around here come first. */
+  near?: GeoArea;
   onPlaceSelect: (place: LivePlace) => void;
 }
 
@@ -27,6 +30,7 @@ export function PlacesAutocomplete({
   label,
   placeholder = "Ort suchen...",
   value = "",
+  near,
   onPlaceSelect,
 }: PlacesAutocompleteProps) {
   const baseId = useId();
@@ -73,6 +77,11 @@ export function PlacesAutocomplete({
         await google.maps.places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
           input,
           language: "de",
+          // Google allows at most 50 km.
+          locationBias: near && {
+            center: { lat: near.lat, lng: near.lng },
+            radius: Math.min(50, near.radiusKm) * 1000,
+          },
           sessionToken: sessionToken.current,
         });
       if (id !== searchId.current) return;

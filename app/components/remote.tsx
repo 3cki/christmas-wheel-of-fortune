@@ -15,7 +15,7 @@ import { type RoundView, useRound } from "@/app/hooks/use-round";
 import { useWakeLock } from "@/app/hooks/use-wake-lock";
 import { useGameSession } from "./game-context";
 import { DrawPad } from "./draw-pad";
-import { GeoSummary } from "./geo-remote";
+import { GeoIntro, GeoSummary } from "./geo-remote";
 import { LiveGameProvider, useLiveGame } from "./live-game";
 import { PlaceInputs, formatDistance } from "./place-inputs";
 import { RemoteControls } from "./remote-controls";
@@ -189,6 +189,7 @@ function RoundCard({ view }: { view: RoundView }) {
           view={view}
           questionCount={session.questions.filter((q) => q.categoryId === category.id).length}
           className="h-14 flex-1 text-base font-semibold"
+          hideAnother={category.kind === "geo"}
         />
       </div>
     </div>
@@ -200,6 +201,7 @@ function RoundSummary({ view }: { view: RoundView }) {
   const { pending, send } = useLiveGame();
   const { round, category, question, isInstructionOnly } = view;
 
+  if (round.step === "intro" && category.kind === "geo") return <GeoIntro view={view} />;
   if (round.step === "intro" || isInstructionOnly) {
     return (
       <div className="my-auto flex flex-col gap-3 text-lg">
