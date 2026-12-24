@@ -5,7 +5,7 @@ import { Button } from "@heroui/react";
 import { cardColor } from "@/lib/card-color";
 import type { GeoArea } from "@/lib/geo";
 import type { PublicSpot } from "@/lib/live";
-import { GeoClock } from "./geo-clock";
+import { GeoClock, LastSeconds } from "./geo-clock";
 import { GuessMap, StreetView } from "./geo-maps";
 import { useGoogleMapsLoaded } from "./providers/google-maps-provider";
 
@@ -164,6 +164,8 @@ export function GuessCard({
       ) : (
         <p className="p-4 text-lg">Lade Google Maps...</p>
       )}
+      {/* Not once the guess has arrived. */}
+      {!isSent && <LastSeconds left={left} hasPin={point !== null} />}
       {note && (
         <p
           role="alert"
