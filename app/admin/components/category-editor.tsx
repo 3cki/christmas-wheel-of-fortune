@@ -25,6 +25,8 @@ import {
   kindHasQuestions,
   parseCategoryConfig,
 } from "@/lib/game-types";
+import type { GeoArea } from "@/lib/geo";
+import type { LivePlace } from "@/lib/live";
 import { useGoogleMapsLoaded } from "@/app/components/providers/google-maps-provider";
 import { PlacesAutocomplete } from "@/app/components/ui/places-autocomplete";
 import { saveCategoryAction } from "../actions";
@@ -197,17 +199,35 @@ function KindSettings({
     );
   }
 
-  if (kind === "photo" || kind === "question" || kind === "distance") {
+  if (kind === "photo" || kind === "question") {
     const c = config as CategoryConfigMap["photo"];
     return (
       <Card>
         <CardHeader className="font-semibold text-lg">Aufgabe</CardHeader>
         <CardBody>
           <Input
-            label={kind === "distance" ? "Frage" : "Standard-Frage (wenn eine Frage keine eigene hat)"}
+            label="Standard-Frage (wenn eine Frage keine eigene hat)"
             value={c.prompt}
             onValueChange={(v) => set("prompt", v)}
           />
+        </CardBody>
+      </Card>
+    );
+  }
+
+  if (kind === "distance") {
+    const c = config as CategoryConfigMap["distance"];
+    return (
+      <Card>
+        <CardHeader className="font-semibold text-lg">Aufgabe</CardHeader>
+        {/* The search results hang below the field and must not be cut off. */}
+        <CardBody className="flex flex-col gap-4 overflow-visible">
+          <Input label="Frage" value={c.prompt} onValueChange={(v) => set("prompt", v)} />
+          <h3 className="font-semibold">Zufällige Orte ({c.places.length})</h3>
+          <p className="text-sm text-default-500">
+            Daraus zieht der Würfel im Spiel. Ohne Orte gibt es keinen Würfel.
+          </p>
+          <PlaceList places={c.places} onChange={(places) => set("places", places)} />
         </CardBody>
       </Card>
     );
@@ -318,6 +338,41 @@ function KindSettings({
   return null;
 }
 
+/** Places as chips to remove, and a search to add more. */
+function PlaceList({
+  places,
+  near,
+  onChange,
+}: {
+  places: LivePlace[];
+  near?: GeoArea;
+  onChange: (places: LivePlace[]) => void;
+}) {
+  const isLoaded = useGoogleMapsLoaded();
+  return (
+    <>
+      <ul className="flex flex-wrap gap-2">
+        {places.map((place, i) => (
+          <li key={`${place.name}-${i}`}>
+            <Chip variant="flat" onClose={() => onChange(places.filter((_, j) => j !== i))}>
+              {place.name}
+            </Chip>
+          </li>
+        ))}
+      </ul>
+      {isLoaded && (
+        <PlacesAutocomplete
+          // Starts empty again after each place.
+          key={places.length}
+          label="Ort hinzufügen"
+          near={near}
+          onPlaceSelect={(place) => onChange([...places, place])}
+        />
+      )}
+    </>
+  );
+}
+
 function GeoSettings({
   config,
   setConfig,
@@ -349,27 +404,7 @@ function GeoSettings({
         </Select>
 
         <h3 className="font-semibold">Bekannte Orte ({config.places.length})</h3>
-        <ul className="flex flex-wrap gap-2">
-          {config.places.map((place, i) => (
-            <li key={`${place.name}-${i}`}>
-              <Chip
-                variant="flat"
-                onClose={() => set({ places: config.places.filter((_, j) => j !== i) })}
-              >
-                {place.name}
-              </Chip>
-            </li>
-          ))}
-        </ul>
-        {isLoaded && (
-          <PlacesAutocomplete
-            // Starts empty again after each place.
-            key={config.places.length}
-            label="Ort hinzufügen"
-            near={config}
-            onPlaceSelect={(place) => set({ places: [...config.places, place] })}
-          />
-        )}
+        <PlaceList places={config.places} near={config} onChange={(places) => set({ places })} />
 
         <h3 className="font-semibold">Umkreis für „Irgendwo“</h3>
         <p className="text-sm text-default-500">

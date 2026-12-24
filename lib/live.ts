@@ -152,6 +152,12 @@ export const liveCommandSchema = z.discriminatedUnion("type", [
     slot: z.union([z.literal(0), z.literal(1)]),
     place: placeSchema,
   }),
+  // Fills one place of a "distance" round, or both, from the category's list.
+  z.object({
+    type: z.literal("randomPlaces"),
+    roundId,
+    slots: z.array(z.union([z.literal(0), z.literal(1)])).min(1).max(2),
+  }),
   // The TV looks up the place, because the Maps key only works in the browser.
   // A null spot means that it found none.
   z.object({

@@ -277,10 +277,11 @@ function RoundSummary({ view }: { view: RoundView }) {
     case "distance":
       return (
         <>
-          <PlaceInputs round={round} />
+          {/* First, so a folded phone shows it without scrolling. */}
           {round.showAnswer && round.distance !== null && (
             <p className="text-3xl font-bold text-primary">{formatDistance(round.distance)}</p>
           )}
+          <PlaceInputs view={view} />
         </>
       );
 
