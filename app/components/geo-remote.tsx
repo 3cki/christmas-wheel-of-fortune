@@ -135,23 +135,29 @@ function PlaceChooser({ view: { round, category } }: { view: RoundView }) {
   );
 }
 
-/** Covers the round card, or the whole screen of a small phone. */
+/** Covers the round card, or the whole screen: always on a small phone, else with `isFullScreen`. */
 function CoverCard({
   category,
   title,
+  isFullScreen = false,
   action,
   footer,
   children,
 }: {
   category: GameCategory;
   title: string;
+  isFullScreen?: boolean;
   action?: React.ReactNode;
   footer: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <div
-      className="on-color absolute inset-0 z-10 flex flex-col max-[500px]:fixed max-[500px]:z-40 max-[500px]:pt-[env(safe-area-inset-top)] max-[500px]:pb-[env(safe-area-inset-bottom)]"
+      className={`on-color inset-0 flex flex-col ${
+        isFullScreen
+          ? "fixed z-40 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+          : "absolute z-10 max-[500px]:fixed max-[500px]:z-40 max-[500px]:pt-[env(safe-area-inset-top)] max-[500px]:pb-[env(safe-area-inset-bottom)]"
+      }`}
       style={{ backgroundColor: cardColor(category.color) }}
     >
       <div className="flex min-h-14 shrink-0 items-center gap-2 py-1.5 pr-1.5 pl-4">
@@ -238,6 +244,7 @@ function GuessCard({
     <CoverCard
       category={category}
       title={`Tipp von ${player.name}`}
+      isFullScreen
       action={
         <Button className="h-11 shrink-0 text-base" onPress={() => setIsLooking((v) => !v)}>
           {isLooking ? "Zur Karte" : "Umsehen"}
