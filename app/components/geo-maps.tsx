@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@heroui/react";
-import type { LiveGeo, LiveSpot } from "@/lib/live";
+import type { LiveGeo, PublicSpot } from "@/lib/live";
 import { type GeoArea, rankGuesses } from "@/lib/geo";
 
 // The Google Maps views of a "geo" round. Only render them once Google Maps is
@@ -51,7 +51,7 @@ function pin(color: string): google.maps.Symbol {
 }
 
 /** Look and walk around, without the address or street names. */
-export function StreetView({ spot }: { spot: LiveSpot }) {
+export function StreetView({ spot }: { spot: PublicSpot }) {
   const elementRef = useRef<HTMLDivElement>(null);
   const panoramaRef = useRef<google.maps.StreetViewPanorama | null>(null);
   const { pano, heading } = spot;

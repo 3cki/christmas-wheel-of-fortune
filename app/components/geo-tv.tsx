@@ -1,10 +1,12 @@
 "use client";
 
 import { Spinner } from "@heroui/react";
+import { QRCodeSVG } from "qrcode.react";
 import { parseCategoryConfig } from "@/lib/game-types";
 import type { RoundView } from "@/app/hooks/use-round";
 import { useSpotSearch } from "@/app/hooks/use-spot-search";
 import { ResultMap, StreetView } from "./geo-maps";
+import { useGameSession } from "./game-context";
 import { GeoRanking, useNameOf } from "./geo-ranking";
 import { useGoogleMapsLoaded } from "./providers/google-maps-provider";
 
@@ -13,6 +15,7 @@ export function GeoContent({ view }: { view: RoundView }) {
   useSpotSearch(view);
   const isLoaded = useGoogleMapsLoaded();
   const nameOf = useNameOf();
+  const session = useGameSession();
   const { round, category } = view;
   const { geo } = round;
   const { prompt } = parseCategoryConfig("geo", category.config);
@@ -46,8 +49,19 @@ export function GeoContent({ view }: { view: RoundView }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="min-h-0 flex-1">
-        <StreetView spot={geo.spot} />
+      <div className="flex min-h-0 flex-1 gap-6">
+        <div className="min-w-0 flex-1">
+          <StreetView spot={geo.spot} />
+        </div>
+        <div className="flex w-1/5 shrink-0 flex-col items-center justify-center gap-4 text-center">
+          <QRCodeSVG
+            value={`${window.location.origin}/look/${session.id}`}
+            marginSize={3}
+            title="QR-Code zum Umsehen"
+            className="h-auto w-full rounded-2xl"
+          />
+          <p className="text-2xl font-bold">Selbst umsehen? Code mit dem Handy scannen.</p>
+        </div>
       </div>
       {/* No names: a missing one would give away who brought the present. */}
       <p className="text-center text-2xl">
