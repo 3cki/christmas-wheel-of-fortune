@@ -17,6 +17,10 @@ import { useGameSession } from "./game-context";
 import { LiveGameProvider, useLiveGame } from "./live-game";
 import { PlaceInputs, formatDistance } from "./place-inputs";
 import { RoundActions } from "./round-actions";
+import { useSanta } from "@/app/hooks/use-santa";
+import { PresentsPanel } from "./presents-panel";
+import { SantaCard, SoleContender, UndoButton } from "./santa-remote";
+import { isInvolved } from "@/lib/santa";
 
 /** The TV learns of a spin up to one poll later, so wait that long for it. */
 const SPIN_DELAY_MS = 800;
@@ -48,8 +52,8 @@ export default function Remote({
           <section className="min-h-0 min-w-0 p-3" aria-label="Spiel">
             <RoundPanel />
           </section>
-          <section className="min-h-0 min-w-0 p-3" aria-label="Teilnehmer">
-            <ParticipantsPanel />
+          <section className="min-h-0 min-w-0 p-3" aria-label="Teilnehmer und Geschenke">
+            <ListPanel />
           </section>
         </main>
         <ConnectionNotice />
@@ -74,7 +78,9 @@ function ConnectionNotice() {
 function RoundPanel() {
   const { isSpinning } = useLiveGame();
   const view = useRound();
+  const santa = useSanta();
   if (view) return <RoundCard view={view} />;
+  if (santa.view && !isSpinning) return <SantaCard view={santa.view} />;
   return <SpinPanel isSpinning={isSpinning} />;
 }
 
@@ -84,15 +90,22 @@ function SpinPanel({ isSpinning }: { isSpinning: boolean }) {
   const hasCategories = categories.some((c) => c.enabled);
   // An open round without a card yet: its category is still being loaded.
   const isWaiting = isSpinning || pending === "spin" || state.round?.open === true;
+  const { current, nameOf } = useSanta();
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4">
+    <div className="flex h-full flex-col items-center justify-center gap-3">
+      {current && (
+        <p className="text-center text-xl font-bold text-white">
+          🎁 Geschenk Nr. {current.number}{" "}
+          <span className="font-normal">von {nameOf(current.giverId)}</span>
+        </p>
+      )}
       <button
         type="button"
         aria-label="Rad drehen"
         disabled={isWaiting || !hasCategories}
         onClick={() => send({ type: "spin" })}
-        className="flex aspect-square h-[70%] max-h-72 items-center justify-center rounded-full border-8 border-amber-300 bg-white p-6 text-8xl shadow-2xl transition-transform active:scale-95 disabled:opacity-60"
+        className="flex aspect-square min-h-0 h-[60%] max-h-72 items-center justify-center rounded-full border-8 border-amber-300 bg-white p-6 text-8xl shadow-2xl transition-transform active:scale-95 disabled:opacity-60"
       >
         {settings.spinImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -115,6 +128,8 @@ function SpinPanel({ isSpinning }: { isSpinning: boolean }) {
             ? "Das Rad dreht sich..."
             : "Rad drehen"}
       </p>
+      {!isWaiting && <SoleContender />}
+      {!isWaiting && <UndoButton />}
     </div>
   );
 }
@@ -239,8 +254,34 @@ function RoundSummary({ view }: { view: RoundView }) {
   }
 }
 
+/** The right half: who is there, and which presents were brought. */
+function ListPanel() {
+  const [tab, setTab] = useState<"people" | "presents">("people");
+  return (
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
+      <div className="grid shrink-0 grid-cols-2 gap-1 p-1.5" role="tablist">
+        {(["people", "presents"] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={`h-11 rounded-xl text-lg font-bold ${
+              tab === key ? "bg-primary text-white" : "text-default-600"
+            }`}
+          >
+            {key === "people" ? "Teilnehmer" : "Geschenke"}
+          </button>
+        ))}
+      </div>
+      {tab === "people" ? <ParticipantsPanel /> : <PresentsPanel />}
+    </div>
+  );
+}
+
 function ParticipantsPanel() {
-  const { participants, send } = useLiveGame();
+  const { participants, state, send } = useLiveGame();
   const [name, setName] = useState("");
   // Removing sits behind this switch, so nobody disappears by a stray tap.
   const [isEditing, setIsEditing] = useState(false);
@@ -254,9 +295,9 @@ function ParticipantsPanel() {
   };
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center justify-between px-4 py-2">
-        <h2 className="text-xl font-bold">Geschenke</h2>
+        <h2 className="text-base text-default-500">Erhaltene Geschenke</h2>
         <Button
           isIconOnly
           variant={isEditing ? "solid" : "light"}
@@ -283,6 +324,7 @@ function ParticipantsPanel() {
                 color="danger"
                 variant="flat"
                 className="h-12 w-12"
+                isDisabled={isInvolved(state.santa.presents, p.id)}
                 aria-label={`${p.name} entfernen`}
                 onPress={() => send({ type: "removeParticipant", id: p.id })}
               >

@@ -16,6 +16,7 @@ interface BaseModalProps {
   title: string;
   size?: "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl" | "full";
   isDismissable?: boolean;
+  hideCloseButton?: boolean;
   children: ReactNode;
   footer?: ReactNode;
   headerProps?: HTMLAttributes<HTMLElement>;
@@ -28,6 +29,7 @@ export function BaseModal({
   title,
   size = "3xl",
   isDismissable = false,
+  hideCloseButton = false,
   children,
   footer,
   headerProps,
@@ -39,6 +41,8 @@ export function BaseModal({
       onOpenChange={onOpenChange}
       size={size}
       isDismissable={isDismissable}
+      hideCloseButton={hideCloseButton}
+      isKeyboardDismissDisabled={hideCloseButton}
       backdrop="opaque"
       ref={modalRef}
     >

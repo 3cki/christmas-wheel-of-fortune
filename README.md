@@ -28,6 +28,18 @@ The fullscreen button in the top right is handy for a TV or projector; the cog o
 
 The phone spins the wheel, runs the challenge and hands out gifts, and the TV follows within about half a second. The laptop can still control everything too. The layout is made for an unfolded iPhone Duo and works on any phone. Both screens stay awake while the page is open.
 
+## Secret Santa: handing out presents
+
+Optional, and run from the **Geschenke** tab on the phone. Without any presents checked in, the game works as described above.
+
+1. **Check in:** put a numbered sticker on every present and enter who brought it and, if there is one, the name on it. New people can be added on the spot. Late arrivals can be checked in at any time.
+2. **Bescherung starten:** the app says which present is next, on the TV and the phone.
+   - **Without a name:** spin and play for it, then tap who won. If nobody did, spin again for the same present. Everyone can win as many presents as they brought without a name (the 🎟️ count), but never their own. People who brought none don't play.
+   - **With a name:** a *Sonderlieferung*, handed over without a spin. These are spread over the evening.
+3. **Zurück** takes back the last handout, **Von vorn beginnen** takes back all of them and keeps the list of presents, for a rehearsal.
+
+The app chooses the order so that nobody ends up with only their own present left to win. If one person brought more than half of the presents without a name, the last of those are open rounds for all other players.
+
 ## Category types
 
 Each category has a type, which decides how its challenge runs. Everything else is content you edit.
