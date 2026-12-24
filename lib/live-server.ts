@@ -17,6 +17,7 @@ import {
   type LiveRound,
   type LiveSnapshot,
   type LiveState,
+  type PublicSpot,
   NO_GEO,
   type NextSpin,
   RANDOM_SPIN,
@@ -51,6 +52,18 @@ export async function loadLive(sessionId: string): Promise<LiveSnapshot> {
     state: parseLiveState(row?.state),
     participants: people,
   };
+}
+
+/** The place of the running "geo" round, or null. Public: it must not give the place away. */
+export async function loadPublicSpot(sessionId: string): Promise<PublicSpot | null> {
+  const [row] = await getDb()
+    .select({ state: liveStates.state })
+    .from(liveStates)
+    .where(eq(liveStates.sessionId, sessionId));
+  const { round } = parseLiveState(row?.state);
+  if (!round?.open || !round.geo.spot) return null;
+  const { pano, heading } = round.geo.spot;
+  return { pano, heading };
 }
 
 function randomOf<T>(items: readonly T[]): T {

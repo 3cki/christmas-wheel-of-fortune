@@ -32,6 +32,8 @@ const spotSchema = latLngSchema.extend({
   label: z.string().max(300),
 });
 export type LiveSpot = z.infer<typeof spotSchema>;
+/** What guests without a login get to look around. */
+export type PublicSpot = Pick<LiveSpot, "pano" | "heading">;
 
 const guessSchema = latLngSchema.extend({
   participantId: z.string(),

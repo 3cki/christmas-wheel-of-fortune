@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AUTH_COOKIE, verifyAuthToken } from "@/lib/auth-token";
 
-// Everything except the login page and static assets needs the admin cookie,
+// Everything except the login page, the page behind the QR code of a "geo"
+// round (/look) and static assets needs the admin cookie,
 // including the Google-backed API routes, which cost money per call.
 // Pages and actions check again on the server (lib/auth.ts).
 export async function proxy(request: NextRequest) {
@@ -22,6 +23,6 @@ export async function proxy(request: NextRequest) {
 // The phone fetches the manifest without cookies, so it must stay public.
 export const config = {
   matcher: [
-    "/((?!login|_next/static|_next/image|favicon.ico|manifest.webmanifest|img/|lottie/|pokerchip.svg).*)",
+    "/((?!login|look/|api/look/|_next/static|_next/image|favicon.ico|manifest.webmanifest|img/|lottie/|pokerchip.svg).*)",
   ],
 };
