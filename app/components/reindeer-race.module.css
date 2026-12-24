@@ -11,32 +11,21 @@
   inset: 0;
   --label: 3.6cqw;
   --label-width: 45cqw;
-}
-
-.track.compact {
   overflow: hidden;
   transform-origin: 0 0;
   grid-template-rows: 18%;
 }
 
-.compact .lane {
-  border-top: 0;
-}
-
-.compact .line {
-  left: 0;
-  right: auto;
-}
-
 .compact .line,
-.start {
+.compact .start {
   top: 18%;
-  will-change: transform;
 }
 
 .start {
   position: absolute;
+  top: 0;
   bottom: 0;
+  will-change: transform;
   width: 6px;
   background: #c22f45;
 }
@@ -44,16 +33,28 @@
 /* The scenery passes by the camera. Every picture repeats after six heights
    (TILE in the component), and its element is wider by that much. */
 .scenery {
-  position: relative;
+  position: absolute;
+  inset: auto 0 100%;
+  height: 17%;
   container-type: size;
+}
+
+.compact .scenery {
+  position: relative;
+  inset: 0;
+  height: auto;
   background: linear-gradient(#3b2a63, #c25b86);
 }
 
 .ground {
   position: absolute;
-  inset: 18% 0 0;
+  inset: 0;
   display: grid;
   grid-auto-rows: minmax(0, 1fr);
+}
+
+.compact .ground {
+  top: 18%;
 }
 
 .ground > div {
@@ -95,7 +96,6 @@
 }
 
 .lane {
-  border-top: 3px dashed #b9b4e6;
   container-type: size;
 }
 
@@ -104,7 +104,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  right: 5%;
+  left: 0;
+  will-change: transform;
   width: var(--tile);
   background: repeating-conic-gradient(#241019 0 25%, #fff 0 50%) 0 0 / var(--tile) var(--tile);
 }
