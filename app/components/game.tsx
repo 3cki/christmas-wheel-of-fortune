@@ -37,50 +37,53 @@ export default function Game({
 
   return (
     <LiveGameProvider session={session} initial={initial}>
-      <Backdrop horizon="track" from={settings.backgroundFrom} to={settings.backgroundTo} />
-      <div className="relative h-screen overflow-hidden">
-        <header className="relative z-10 w-full flex items-center justify-end gap-4 p-4">
-          <SantaBanner />
-          <Button
-            as={Link}
-            href={`/admin/sessions/${session.id}`}
-            isIconOnly
-            className="on-sky"
-            aria-label="Admin"
-          >
-            <Cog6ToothIcon className="w-6 h-6" />
-          </Button>
-          {settings.rules.length > 0 && <InfoModal />}
-          <Button
-            isIconOnly
-            className="on-sky"
-            onPress={fullscreen.toggle}
-            aria-label={fullscreen.isActive ? "Vollbild beenden" : "Vollbild"}
-          >
-            {fullscreen.isActive ? (
-              <ArrowsPointingInIcon className="w-6 h-6" />
+      <div className="h-screen overflow-hidden">
+        {/* The race zooms this at the end. */}
+        <div data-stage className="relative h-screen origin-top-left overflow-hidden">
+          <Backdrop horizon="track" from={settings.backgroundFrom} to={settings.backgroundTo} />
+          <header className="relative z-10 w-full flex items-center justify-end gap-4 p-4">
+            <SantaBanner />
+            <Button
+              as={Link}
+              href={`/admin/sessions/${session.id}`}
+              isIconOnly
+              className="on-sky"
+              aria-label="Admin"
+            >
+              <Cog6ToothIcon className="w-6 h-6" />
+            </Button>
+            {settings.rules.length > 0 && <InfoModal />}
+            <Button
+              isIconOnly
+              className="on-sky"
+              onPress={fullscreen.toggle}
+              aria-label={fullscreen.isActive ? "Vollbild beenden" : "Vollbild"}
+            >
+              {fullscreen.isActive ? (
+                <ArrowsPointingInIcon className="w-6 h-6" />
+              ) : (
+                <ArrowsPointingOutIcon className="w-6 h-6" />
+              )}
+            </Button>
+          </header>
+
+          <main>
+            {categories.length > 0 ? (
+              <ReindeerRace categories={categories} />
             ) : (
-              <ArrowsPointingOutIcon className="w-6 h-6" />
+              <p className="absolute top-1/2 left-0 w-1/2 p-8 text-center text-2xl">
+                Diese Session hat noch keine aktiven Kategorien.{" "}
+                <Link className="underline" href={`/admin/sessions/${session.id}`}>
+                  Im Admin anlegen
+                </Link>
+              </p>
             )}
-          </Button>
-        </header>
+            <Table />
+          </main>
 
-        <main>
-          {categories.length > 0 ? (
-            <ReindeerRace categories={categories} />
-          ) : (
-            <p className="absolute top-1/2 left-0 w-1/2 p-8 text-center text-2xl">
-              Diese Session hat noch keine aktiven Kategorien.{" "}
-              <Link className="underline" href={`/admin/sessions/${session.id}`}>
-                Im Admin anlegen
-              </Link>
-            </p>
-          )}
-          <Table />
-        </main>
-
-        <QuestionModal />
-        <SantaModal />
+          <QuestionModal />
+          <SantaModal />
+        </div>
       </div>
       {settings.snow && <SnowAnimation />}
     </LiveGameProvider>
