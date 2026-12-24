@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@heroui/react";
+import type { CloseRound } from "@/app/hooks/use-close-round";
 import type { RoundView } from "@/app/hooks/use-round";
 import { useLiveGame } from "./live-game";
 
@@ -30,11 +31,13 @@ function lookup(labels: Partial<Record<string, string>>, kind: string): string |
 /** The buttons that move a round along, the same on the TV and the remote. */
 export function RoundActions({
   view,
+  closing,
   questionCount,
   className,
   hideAnother = false,
 }: {
   view: RoundView;
+  closing: CloseRound;
   questionCount: number;
   /** Extra classes for every button (the remote makes them bigger). */
   className?: string;
@@ -58,6 +61,25 @@ export function RoundActions({
       >
         {isInstructionOnly ? "Los geht's!" : "Aufgabe zeigen"}
       </Button>
+    );
+  }
+
+  if (closing.isConfirming) {
+    return (
+      <>
+        <Button
+          className={className}
+          isLoading={pending === "close"}
+          isDisabled={isBusy}
+          onPress={closing.close}
+        >
+          Runde beenden
+        </Button>
+        {/* Last, where "Fertig" was, so a double tap doesn't end the round. */}
+        <Button color="primary" className={className} onPress={closing.cancel}>
+          Weiterspielen
+        </Button>
+      </>
     );
   }
 
@@ -108,7 +130,7 @@ export function RoundActions({
         className={className}
         isLoading={pending === "close"}
         isDisabled={isBusy}
-        onPress={() => send({ type: "close", roundId })}
+        onPress={closing.ask}
       >
         Fertig
       </Button>
