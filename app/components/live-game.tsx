@@ -182,7 +182,7 @@ export function LiveGameProvider({
       const isParticipants = isParticipantCommand(command);
       // These don't block the buttons.
       const isBackground =
-        isParticipants || command.type === "ink" || command.type === "timeUp";
+        isParticipants || command.type === "ink" || command.type === "startGuess";
       if (isParticipants) {
         // Forget what was shown, so the next snapshot corrects a failed change.
         shown.current = "";

@@ -45,7 +45,10 @@ export interface PublicLook {
     id: string;
     draw: number;
     spot: PublicSpot;
+    /** When the asking player's time ends. */
     endsAt: number | null;
+    /** True if players have a limited time. */
+    isTimed: boolean;
     showAnswer: boolean;
     color: string;
     /** Where the map starts, the same for every place. */
@@ -68,10 +71,10 @@ const geoSchema = z.object({
   /** Null while the TV looks for a place. */
   spot: spotSchema.nullable().default(null),
   guesses: z.array(guessSchema).default([]),
-  /** Time to guess once the place is found. 0 is no limit. */
+  /** The time each player has to guess. 0 is no limit. */
   limitMs: z.number().default(0),
-  /** Server time at which the guessing ends; null without a limit or a place. */
-  endsAt: z.number().nullable().default(null),
+  /** Server time at which a player's guessing ends, from when they opened the map. */
+  clocks: z.array(z.object({ participantId: z.string(), endsAt: z.number() })).default([]),
 });
 export type LiveGeo = z.infer<typeof geoSchema>;
 
@@ -81,11 +84,11 @@ export const NO_GEO: LiveGeo = {
   spot: null,
   guesses: [],
   limitMs: 0,
-  endsAt: null,
+  clocks: [],
 };
 
 /** After the time is up, a pin that is already set still gets this long to arrive. */
-export const TIME_UP_GRACE_MS = 2000;
+export const TIME_UP_GRACE_MS = 3000;
 export const MORE_TIME_MS = 30_000;
 
 const roundSchema = z.object({
@@ -176,6 +179,12 @@ export const guessCommandSchema = latLngSchema.extend({
 });
 export type GuessCommand = z.infer<typeof guessCommandSchema>;
 
+/** Starts a player's time. Sending it again changes nothing. */
+export const startGuessCommandSchema = guessCommandSchema
+  .omit({ lat: true, lng: true })
+  .extend({ type: z.literal("startGuess") });
+export type StartGuessCommand = z.infer<typeof startGuessCommandSchema>;
+
 // Round commands name the round they were meant for, so a late tap from the
 // other screen can't act on the next one.
 export const liveCommandSchema = z.discriminatedUnion("type", [
@@ -210,9 +219,14 @@ export const liveCommandSchema = z.discriminatedUnion("type", [
     spot: spotSchema.nullable(),
   }),
   guessCommandSchema,
-  // Any screen may report that the time is up; the server checks its own clock.
-  z.object({ type: z.literal("timeUp"), roundId, draw: z.number().int() }),
-  z.object({ type: z.literal("moreTime"), roundId, draw: z.number().int() }),
+  startGuessCommandSchema,
+  // Without a participant, for everyone who has started.
+  z.object({
+    type: z.literal("moreTime"),
+    roundId,
+    draw: z.number().int(),
+    participantId: participantId.nullable(),
+  }),
   // The drawing from line `at` on is replaced by `strokes`. Sending the same
   // twice changes nothing, so the phone can simply try again.
   z.object({

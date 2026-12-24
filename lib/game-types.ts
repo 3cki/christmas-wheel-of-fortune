@@ -93,7 +93,7 @@ export const categoryConfigSchemas = {
   geo: promptConfig.extend({
     /** What comes when nobody chooses on the remote. */
     source: z.enum(["popular", "random"]).default("popular"),
-    /** Seconds to guess, 0 for no limit. */
+    /** Seconds each player has to guess, 0 for no limit. */
     timeLimit: z
       .number()
       .int("Nur ganze Sekunden")

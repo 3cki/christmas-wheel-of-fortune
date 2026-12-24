@@ -411,7 +411,7 @@ function GeoSettings({
           max={3600}
           value={String(config.timeLimit)}
           onValueChange={(v) => set({ timeLimit: Number(v) })}
-          description="Für alle zusammen, danach kommt die Auflösung. 0 = ohne Zeitlimit."
+          description="Für jede Person, ab dem Moment, in dem sie die Karte öffnet. 0 = ohne Zeitlimit."
         />
 
         <h3 className="font-semibold">Bekannte Orte ({config.places.length})</h3>

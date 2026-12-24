@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@heroui/react";
-import type { GuessCommand, PublicLook } from "@/lib/live";
-import { useCountdown } from "@/app/hooks/use-geo-clock";
+import type { GuessCommand, PublicLook, StartGuessCommand } from "@/lib/live";
+import { useCountdown } from "@/app/hooks/use-countdown";
 import { GuessCard, type GuessPoint } from "./geo-guess-card";
 import { StreetView } from "./geo-maps";
 import { useGoogleMapsLoaded } from "./providers/google-maps-provider";
 
 const POLL_MS = 2000;
+const START_RETRY_MS = 3000;
 /** Instead of a participant's id: looks around, but doesn't guess. */
 const ONLY_LOOKING = "-";
 
@@ -29,7 +30,7 @@ export default function LookAround({ sessionId }: { sessionId: string }) {
     const poll = async () => {
       if (!document.hidden) {
         try {
-          const response = await fetch(url, {
+          const response = await fetch(`${url}?player=${playerId ?? ""}`, {
             cache: "no-store",
             signal: AbortSignal.timeout(8000),
           });
@@ -54,7 +55,7 @@ export default function LookAround({ sessionId }: { sessionId: string }) {
       isStopped = true;
       clearTimeout(timer);
     };
-  }, [url, storageKey]);
+  }, [url, storageKey, playerId]);
 
   const choose = (id: string | null) => {
     setPlayerId(id);
@@ -143,14 +144,11 @@ function GuestGuess({
   const [sent, setSent] = useState<GuessPoint | null>(null);
   const [error, setError] = useState("");
 
-  const guess = async (point: GuessPoint) => {
-    const command: GuessCommand = {
-      type: "guess",
-      roundId: round.id,
-      draw: round.draw,
-      participantId: player.id,
-      ...point,
-    };
+  const [isRefused, setIsRefused] = useState(false);
+  const target = { roundId: round.id, draw: round.draw, participantId: player.id };
+
+  /** True if the server took it. */
+  const post = async (command: GuessCommand | StartGuessCommand): Promise<boolean> => {
     try {
       const response = await fetch(url, {
         method: "POST",
@@ -159,12 +157,28 @@ function GuestGuess({
         signal: AbortSignal.timeout(8000),
       });
       const { error }: { error?: string } = await response.json();
-      if (response.ok) setSent(point);
       setError(response.ok ? "" : (error ?? "Das hat nicht geklappt."));
+      if (response.status === 409) setIsRefused(true);
+      return response.ok;
     } catch {
       setError("Keine Verbindung. Versuch es noch mal.");
+      return false;
     }
   };
+
+  // The time runs from when the place first shows here. Again until the server
+  // has it, in case it doesn't get through.
+  const start = useEffectEvent(() => post({ type: "startGuess", ...target }));
+  const needsStart = round.isTimed && round.endsAt === null && !isRefused;
+  useEffect(() => {
+    if (!needsStart) return;
+    const first = setTimeout(() => start(), 0);
+    const timer = setInterval(() => start(), START_RETRY_MS);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [needsStart]);
 
   return (
     <GuessCard
@@ -178,7 +192,9 @@ function GuestGuess({
       sent={sent}
       backLabel={`Nicht ${player.name}?`}
       onBack={onBack}
-      onGuess={guess}
+      onGuess={async (point) => {
+        if (await post({ type: "guess", ...target, ...point })) setSent(point);
+      }}
     />
   );
 }

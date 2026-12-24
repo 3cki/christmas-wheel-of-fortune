@@ -59,6 +59,7 @@ export function GuessCard({
   title,
   spot,
   left,
+  onMoreTime,
   note,
   startLooking = false,
   sent = null,
@@ -72,6 +73,8 @@ export function GuessCard({
   spot: PublicSpot;
   /** Seconds left to guess, see `useCountdown`. */
   left: number | null;
+  /** The remote can give more time. */
+  onMoreTime?: () => void;
   /** Shown above the buttons. */
   note?: string;
   startLooking?: boolean;
@@ -110,6 +113,15 @@ export function GuessCard({
       action={
         <>
           <GeoClock left={left} className="shrink-0 text-2xl" />
+          {onMoreTime && left !== null && (
+            <Button
+              className="h-11 min-w-0 shrink-0 px-3 text-base"
+              aria-label="30 Sekunden mehr"
+              onPress={onMoreTime}
+            >
+              +30 s
+            </Button>
+          )}
           <Button className="h-11 shrink-0 text-base" onPress={() => look(!isLooking)}>
             {isLooking ? "Zur Karte" : "Umsehen"}
           </Button>
@@ -120,7 +132,7 @@ export function GuessCard({
           <Button className={BIG_BUTTON} onPress={onBack}>
             {backLabel}
           </Button>
-          {isLooking && !point ? (
+          {isLooking && !point && !isOver ? (
             <Button color="primary" className={BIG_BUTTON} onPress={() => look(false)}>
               Tipp setzen
             </Button>
@@ -128,10 +140,10 @@ export function GuessCard({
             <Button
               color="primary"
               className={BIG_BUTTON}
-              isDisabled={!point || isSent}
+              isDisabled={!point || isSent || isOver}
               onPress={() => point && onGuess(point)}
             >
-              {isSent ? "✓ Tipp ist da" : point ? "Tipp abgeben" : "Tippe auf die Karte"}
+              {isSent ? "✓ Tipp ist da" : isOver ? "Zeit um!" : point ? "Tipp abgeben" : "Tippe auf die Karte"}
             </Button>
           )}
         </>

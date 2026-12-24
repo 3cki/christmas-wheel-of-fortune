@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@heroui/react";
 import { type GameCategory, type GameParticipant, parseCategoryConfig } from "@/lib/game-types";
-import type { GeoChoice, LivePlace } from "@/lib/live";
+import type { GeoChoice, LivePlace, LiveSpot } from "@/lib/live";
 import type { RoundView } from "@/app/hooks/use-round";
-import { useGeoClock } from "@/app/hooks/use-geo-clock";
+import { useCountdown } from "@/app/hooks/use-countdown";
 import { useSanta } from "@/app/hooks/use-santa";
 import { GeoClock } from "./geo-clock";
 import { BIG_BUTTON, CoverCard, GuessCard } from "./geo-guess-card";
@@ -14,6 +14,7 @@ import { useLiveGame } from "./live-game";
 import { useGoogleMapsLoaded } from "./providers/google-maps-provider";
 import { PlacesAutocomplete } from "./ui/places-autocomplete";
 
+const START_RETRY_MS = 3000;
 const CHOICE_BUTTON = "h-12 min-w-24 flex-1 px-2 text-base";
 
 /**
@@ -24,9 +25,8 @@ export function GeoSummary({ view }: { view: RoundView }) {
   const { participants, send, pending } = useLiveGame();
   const santa = useSanta();
   const [player, setPlayer] = useState<GameParticipant | null>(null);
-  const { round, category } = view;
+  const { round } = view;
   const { geo } = round;
-  const left = useGeoClock(round);
 
   if (round.error) {
     return (
@@ -46,27 +46,7 @@ export function GeoSummary({ view }: { view: RoundView }) {
     );
   }
   if (player) {
-    return (
-      <GuessCard
-        color={category.color}
-        area={parseCategoryConfig("geo", category.config)}
-        title={`Tipp von ${player.name}`}
-        spot={geo.spot}
-        left={left}
-        backLabel="Zurück"
-        onBack={() => setPlayer(null)}
-        onGuess={(point) => {
-          send({
-            type: "guess",
-            roundId: round.id,
-            draw: geo.draw,
-            participantId: player.id,
-            ...point,
-          });
-          setPlayer(null);
-        }}
-      />
-    );
+    return <PlayerGuess view={view} spot={geo.spot} player={player} onDone={() => setPlayer(null)} />;
   }
 
   // Only those who can win the present that is up.
@@ -76,21 +56,10 @@ export function GeoSummary({ view }: { view: RoundView }) {
   }
   return (
     <>
-      {left !== null && (
-        <div className="flex w-full items-center justify-between gap-2">
-          <GeoClock left={left} className="text-3xl" />
-          <Button
-            className="h-11 text-base"
-            isDisabled={pending !== null}
-            onPress={() => send({ type: "moreTime", roundId: round.id, draw: geo.draw })}
-          >
-            +30 Sekunden
-          </Button>
-        </div>
-      )}
       <p className="text-lg">Wer tippt? Name antippen und Pin setzen.</p>
       <div className="grid w-full grid-cols-2 gap-2">
         {players.map((p) => {
+          const endsAt = geo.clocks.find((c) => c.participantId === p.id)?.endsAt ?? null;
           const hasGuessed = geo.guesses.some((g) => g.participantId === p.id);
           return (
             <Button
@@ -104,12 +73,75 @@ export function GeoSummary({ view }: { view: RoundView }) {
                 {hasGuessed && "✓ "}
                 {p.name}
               </span>
+              {!hasGuessed && <PlayerClock endsAt={endsAt} />}
             </Button>
           );
         })}
       </div>
+      {geo.clocks.length > 0 && (
+        <Button
+          className="h-12 w-full shrink-0 text-base"
+          isDisabled={pending !== null}
+          onPress={() =>
+            send({ type: "moreTime", roundId: round.id, draw: geo.draw, participantId: null })
+          }
+        >
+          +30 Sekunden für alle, die schon raten
+        </Button>
+      )}
       {geo.guesses.length === 0 && <PlaceChooser view={view} />}
     </>
+  );
+}
+
+function PlayerClock({ endsAt }: { endsAt: number | null }) {
+  const { clockOffset } = useLiveGame();
+  return <GeoClock left={useCountdown(endsAt, clockOffset)} className="shrink-0 text-base" />;
+}
+
+/** The map for one player. Their time runs from the first time it opens. */
+function PlayerGuess({
+  view: { round, category },
+  spot,
+  player,
+  onDone,
+}: {
+  view: RoundView;
+  spot: LiveSpot;
+  player: GameParticipant;
+  onDone: () => void;
+}) {
+  const { send, clockOffset } = useLiveGame();
+  const { draw, clocks, limitMs } = round.geo;
+  const endsAt = clocks.find((c) => c.participantId === player.id)?.endsAt ?? null;
+  const left = useCountdown(endsAt, clockOffset);
+  const target = { roundId: round.id, draw, participantId: player.id };
+
+  // Again until the server has it, in case it doesn't get through.
+  const start = useEffectEvent(() => send({ type: "startGuess", ...target }));
+  const needsStart = limitMs > 0 && endsAt === null;
+  useEffect(() => {
+    if (!needsStart) return;
+    start();
+    const timer = setInterval(() => start(), START_RETRY_MS);
+    return () => clearInterval(timer);
+  }, [needsStart]);
+
+  return (
+    <GuessCard
+      color={category.color}
+      area={parseCategoryConfig("geo", category.config)}
+      title={`Tipp von ${player.name}`}
+      spot={spot}
+      left={left}
+      onMoreTime={() => send({ type: "moreTime", ...target })}
+      backLabel="Zurück"
+      onBack={onDone}
+      onGuess={(point) => {
+        send({ type: "guess", ...target, ...point });
+        onDone();
+      }}
+    />
   );
 }
 

@@ -5,8 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { parseCategoryConfig } from "@/lib/game-types";
 import type { RoundView } from "@/app/hooks/use-round";
 import { useSpotSearch } from "@/app/hooks/use-spot-search";
-import { useGeoClock } from "@/app/hooks/use-geo-clock";
-import { GeoClock } from "./geo-clock";
+import { formatClock } from "./geo-clock";
 import { ResultMap, StreetView } from "./geo-maps";
 import { useGameSession } from "./game-context";
 import { GeoRanking, useNameOf } from "./geo-ranking";
@@ -15,7 +14,6 @@ import { useGoogleMapsLoaded } from "./providers/google-maps-provider";
 /** On the TV: the place in Street View, then the map with all guesses. */
 export function GeoContent({ view }: { view: RoundView }) {
   useSpotSearch(view);
-  const left = useGeoClock(view.round);
   const isLoaded = useGoogleMapsLoaded();
   const nameOf = useNameOf();
   const session = useGameSession();
@@ -57,7 +55,6 @@ export function GeoContent({ view }: { view: RoundView }) {
           <StreetView spot={geo.spot} />
         </div>
         <div className="flex w-1/5 shrink-0 flex-col items-center justify-center gap-4 text-center">
-          <GeoClock left={left} className="text-6xl" />
           <QRCodeSVG
             value={`${window.location.origin}/look/${session.id}`}
             marginSize={3}
@@ -65,6 +62,9 @@ export function GeoContent({ view }: { view: RoundView }) {
             className="h-auto w-full rounded-2xl"
           />
           <p className="text-2xl font-bold">Code mit dem Handy scannen, umsehen und tippen.</p>
+          {geo.limitMs > 0 && (
+            <p className="text-2xl">⏱️ Jeder hat {formatClock(geo.limitMs / 1000)} Minuten.</p>
+          )}
         </div>
       </div>
       {/* No names: a missing one would give away who brought the present. */}

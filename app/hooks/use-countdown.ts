@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { type LiveRound, TIME_UP_GRACE_MS } from "@/lib/live";
-import { useLiveGame } from "@/app/components/live-game";
 
 const TICK_MS = 250;
 
@@ -24,22 +22,4 @@ export function useCountdown(endsAt: number | null, clockOffset: number): number
   }, [endsAt, clockOffset]);
 
   return clock !== null && clock.endsAt === endsAt ? clock.left : null;
-}
-
-/**
- * The seconds left to guess in a "geo" round, see `useCountdown`. Reports the
- * end to the server, which then shows the solution; the TV and the remote both
- * do, in case the other one is asleep.
- */
-export function useGeoClock({ id: roundId, geo, showAnswer }: LiveRound): number | null {
-  const { clockOffset, send } = useLiveGame();
-  const { draw } = geo;
-  const left = useCountdown(showAnswer ? null : geo.endsAt, clockOffset);
-
-  // Again every second, in case it doesn't get through.
-  useEffect(() => {
-    if (left !== null && left * 1000 <= -TIME_UP_GRACE_MS) send({ type: "timeUp", roundId, draw });
-  }, [left, send, roundId, draw]);
-
-  return left;
 }
