@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@heroui/react";
+import { cardColor } from "@/lib/card-color";
 import { type GameParticipant, parseCategoryConfig } from "@/lib/game-types";
 import type { RoundView } from "@/app/hooks/use-round";
 import { useSanta } from "@/app/hooks/use-santa";
@@ -77,8 +78,8 @@ function GuessCard({
 
   return (
     <div
-      className="on-color absolute inset-0 z-10 flex flex-col text-white max-[500px]:fixed max-[500px]:z-40 max-[500px]:pt-[env(safe-area-inset-top)] max-[500px]:pb-[env(safe-area-inset-bottom)]"
-      style={{ backgroundColor: category.color }}
+      className="on-color absolute inset-0 z-10 flex flex-col max-[500px]:fixed max-[500px]:z-40 max-[500px]:pt-[env(safe-area-inset-top)] max-[500px]:pb-[env(safe-area-inset-bottom)]"
+      style={{ backgroundColor: cardColor(category.color) }}
     >
       <div className="flex shrink-0 items-center gap-2 py-1.5 pr-1.5 pl-4">
         <h1 className="min-w-0 flex-1 truncate text-left text-xl font-bold">Tipp von {player.name}</h1>

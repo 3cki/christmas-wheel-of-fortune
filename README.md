@@ -1,6 +1,6 @@
 # Dreh am Rad 🎄
 
-A Christmas party game in German. Spin the wheel, play the mini-game it lands on, and hand out gifts to the winners. Built with Next.js, HeroUI, Tailwind and Postgres (Drizzle).
+A Christmas party game in German. A reindeer race picks a mini-game, you play it, and hand out gifts to the winners. Built with Next.js, HeroUI, Tailwind and Postgres (Drizzle).
 
 Forked from a casino-style wheel of fortune and rebuilt as a party game.
 
@@ -9,13 +9,13 @@ Forked from a casino-style wheel of fortune and rebuilt as a party game.
 Everything is set up in the **admin dashboard** at `/admin`, behind a password:
 
 - **Sessions:** one per party. Create one from the example content, empty, or as a copy of an earlier one. The session marked *active* opens on the start page; every session also has its own play link.
-- **Categories:** what's on the wheel. Name, colour, description, image, order, on/off, and the questions or photos for each.
-- **Settings per session:** rules text, spin duration, how often each category appears on the wheel, centre image, background colours, snow.
-- **Participants:** names and gift counts, also editable in the table next to the wheel while playing. Everything is saved in the database.
+- **Categories:** who runs in the race. Name, colour, description, image, order, on/off, and the questions or photos for each.
+- **Settings per session:** rules text, race length, start button image, sky colours, snow.
+- **Participants:** names and gift counts, also editable in the table next to the race while playing. Everything is saved in the database.
 
 During the game:
 
-1. Spin the wheel. It lands on one of the session's categories.
+1. Press **Rennen starten**. Every category has a reindeer, and the first one over the line decides.
 2. A dialog explains the category, then shows the challenge.
 3. Give the winner a gift with **+** in the table.
 
@@ -26,7 +26,19 @@ The fullscreen button in the top right is handy for a TV or projector; the cog o
 1. Connect the laptop to the TV, open the site, sign in and press the fullscreen button. Click once anywhere, or the browser may block sound.
 2. On the phone, open `/remote` (for example `https://dreh-am-rad.eckertm.de/remote`) and sign in. It controls the active session; the **Fernbedienung** buttons in the admin open any other one.
 
-The phone spins the wheel, runs the challenge and hands out gifts, and the TV follows within about half a second. The laptop can still control everything too. The layout is made for an unfolded iPhone Duo and works on any phone. Both screens stay awake while the page is open.
+The phone starts the race, runs the challenge and hands out gifts, and the TV follows within about half a second. The laptop can still control everything too. Above the **Rennen starten** button, **Nächste Runde** makes one category come next or leaves some out, for a single round and without the TV showing it. The gear opens the settings: categories in or out of the race, race length, rules, colours and so on. Changes show on the TV right away. The layout is made for an unfolded iPhone Duo and works on any phone. Both screens stay awake while the page is open.
+
+## Secret Santa: handing out presents
+
+Optional, and run from the **Geschenke** tab on the phone. Without any presents checked in, the game works as described above.
+
+1. **Check in:** put a numbered sticker on every present and enter who brought it and, if there is one, the name on it. New people can be added on the spot. Late arrivals can be checked in at any time.
+2. **Bescherung starten:** the app says which present is next, on the TV and the phone.
+   - **Without a name:** run the race and play for it, then tap who won. If nobody did, race again for the same present. Everyone can win as many presents as they brought without a name (the 🎟️ count), but never their own. People who brought none don't play.
+   - **With a name:** a *Sonderlieferung*, handed over without a challenge. These are spread over the evening.
+3. **Zurück** takes back the last handout, **Von vorn beginnen** takes back all of them and keeps the list of presents, for a rehearsal.
+
+The app chooses the order so that nobody ends up with only their own present left to win. If one person brought more than half of the presents without a name, the last of those are open rounds for all other players.
 
 ## Secret Santa: handing out presents
 

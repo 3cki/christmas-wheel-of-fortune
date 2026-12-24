@@ -8,14 +8,15 @@ import {
   ArrowsPointingInIcon,
   Cog6ToothIcon,
 } from "@heroicons/react/24/solid";
-import { buildWheelSlices, type GameSession } from "@/lib/game-types";
+import type { GameSession } from "@/lib/game-types";
 import type { LiveSnapshot } from "@/lib/live";
 import { useFullscreen } from "@/app/hooks/use-fullscreen";
 import { useWakeLock } from "@/app/hooks/use-wake-lock";
 import { LiveGameProvider } from "./live-game";
 
 import Table from "./table";
-import Wheel from "./Wheel";
+import { Backdrop } from "./backdrop";
+import ReindeerRace from "./reindeer-race";
 import QuestionModal from "./question-modal";
 import InfoModal from "./info-modal";
 import { SantaBanner, SantaModal } from "./santa-screen";
@@ -30,24 +31,21 @@ export default function Game({
   initial: LiveSnapshot;
 }) {
   const fullscreen = useFullscreen();
-  const slices = useMemo(() => buildWheelSlices(session), [session]);
+  const categories = useMemo(() => session.categories.filter((c) => c.enabled), [session]);
   const { settings } = session;
   useWakeLock();
 
   return (
     <LiveGameProvider session={session} initial={initial}>
-      <div
-        className="h-screen flex flex-col items-center justify-between screen"
-        style={{
-          backgroundImage: `linear-gradient(to bottom, ${settings.backgroundFrom}, ${settings.backgroundTo})`,
-        }}
-      >
-        <header className="w-full flex items-center justify-end gap-4 p-4">
+      <Backdrop horizon="track" from={settings.backgroundFrom} to={settings.backgroundTo} />
+      <div className="relative h-screen overflow-hidden">
+        <header className="relative z-10 w-full flex items-center justify-end gap-4 p-4">
           <SantaBanner />
           <Button
             as={Link}
             href={`/admin/sessions/${session.id}`}
             isIconOnly
+            className="on-sky"
             aria-label="Admin"
           >
             <Cog6ToothIcon className="w-6 h-6" />
@@ -55,6 +53,7 @@ export default function Game({
           {settings.rules.length > 0 && <InfoModal />}
           <Button
             isIconOnly
+            className="on-sky"
             onPress={fullscreen.toggle}
             aria-label={fullscreen.isActive ? "Vollbild beenden" : "Vollbild"}
           >
@@ -66,21 +65,19 @@ export default function Game({
           </Button>
         </header>
 
-        <main className="flex items-center justify-between gap-8">
-          {slices.length > 0 ? (
-            <Wheel slices={slices} />
+        <main>
+          {categories.length > 0 ? (
+            <ReindeerRace categories={categories} />
           ) : (
-            <div className="w-3/5 text-white text-2xl text-center">
+            <p className="absolute top-1/2 left-0 w-1/2 p-8 text-center text-2xl">
               Diese Session hat noch keine aktiven Kategorien.{" "}
               <Link className="underline" href={`/admin/sessions/${session.id}`}>
                 Im Admin anlegen
               </Link>
-            </div>
+            </p>
           )}
           <Table />
         </main>
-
-        <footer />
 
         <QuestionModal />
         <SantaModal />

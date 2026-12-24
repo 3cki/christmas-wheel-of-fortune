@@ -5,6 +5,7 @@ import { ArrowUturnLeftIcon } from "@heroicons/react/24/solid";
 import { type SantaView, useSanta } from "@/app/hooks/use-santa";
 import { rankGuesses } from "@/lib/geo";
 import { winsLeft } from "@/lib/santa";
+import { PRESENT_COLOR, cardColor } from "@/lib/card-color";
 import { useLiveGame } from "./live-game";
 
 const BIG_BUTTON = "h-14 flex-1 text-base font-semibold";
@@ -17,7 +18,7 @@ export function UndoButton() {
   return (
     <Button
       variant="flat"
-      className="h-11 max-w-full shrink-0 bg-white/90 text-base"
+      className="h-11 max-w-full on-sky shrink-0 text-base"
       startContent={<ArrowUturnLeftIcon className="h-5 w-5 shrink-0" />}
       isDisabled={pending !== null}
       onPress={() => send({ type: "undoHandout", presentId: last.id })}
@@ -58,8 +59,11 @@ export function SantaCard({ view: { step, present } }: { view: SantaView }) {
   const receiver = nameOf(step === "delivery" ? present.recipientId : present.receiverId);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
-      <h1 className="shrink-0 bg-red-700 px-4 py-3 text-xl font-bold text-white">
+    <div
+      className="on-color flex h-full flex-col overflow-hidden rounded-3xl border-4 border-white shadow-xl"
+      style={{ backgroundColor: cardColor(PRESENT_COLOR) }}
+    >
+      <h1 className="shrink-0 px-4 pt-3 text-2xl font-extrabold">
         {step === "delivery" && "🎅 Sonderlieferung"}
         {step === "award" && `Wer gewinnt Nr. ${present.number}?`}
         {step === "result" && "🎉 Gewonnen"}
@@ -77,7 +81,6 @@ export function SantaCard({ view: { step, present } }: { view: SantaView }) {
               <Button
                 key={p.id}
                 color="primary"
-                variant={p.id === closestId ? "solid" : "flat"}
                 className="h-14 justify-between text-lg font-semibold"
                 isDisabled={isBusy}
                 onPress={() => send({ type: "award", presentId, winnerId: p.id })}
@@ -106,7 +109,7 @@ export function SantaCard({ view: { step, present } }: { view: SantaView }) {
         </div>
       )}
 
-      <div className="flex shrink-0 gap-2 border-t border-gray-200 p-3">
+      <div className="flex shrink-0 gap-2 p-3">
         {step === "delivery" && (
           <Button
             color="primary"

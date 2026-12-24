@@ -3,16 +3,17 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
 import { type SantaView, useSanta } from "@/app/hooks/use-santa";
+import { PRESENT_COLOR } from "@/lib/card-color";
 import { useLiveGame } from "./live-game";
 import { BaseModal } from "./ui/base-modal";
 
-/** On the TV, above the wheel: which present is being played for. */
+/** On the TV, above the track: which present is being played for. */
 export function SantaBanner() {
   const { isRunning, phase, current, last, remaining, nameOf } = useSanta();
   if (!isRunning) return null;
 
   return (
-    <div className="mr-auto flex min-w-0 items-center gap-6 rounded-2xl bg-white/95 px-6 py-3 shadow-xl">
+    <div className="mr-auto flex min-w-0 items-center gap-6 rounded-2xl bg-white px-6 py-3 shadow-xl">
       <p className="text-4xl font-bold whitespace-nowrap">
         {phase === "done"
           ? "🎄 Alle Geschenke sind verteilt!"
@@ -52,6 +53,7 @@ export function SantaModal() {
       onOpenChange={() => {}}
       hideCloseButton
       title={TITLES[shown.step]}
+      color={PRESENT_COLOR}
       footer={<SantaModalActions key={`${shown.step}-${shown.present.id}`} view={shown} />}
     >
       <SantaModalContent view={shown} />

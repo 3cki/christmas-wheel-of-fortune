@@ -48,6 +48,7 @@ export default function QuestionModal() {
         if (!open) send({ type: "close", roundId: round.id });
       }}
       title={category.label}
+      color={category.color}
       size={isFull ? "full" : "3xl"}
       // Undoes the shift if the smaller dialog was dragged before.
       contentClassName={isFull ? "transform-none!" : ""}

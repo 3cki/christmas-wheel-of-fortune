@@ -17,20 +17,55 @@
   }
 }
 
+@theme inline {
+  --font-sans: var(--font-grandstander), "Trebuchet MS", sans-serif;
+}
+
 html {
   width: 100vw;
   margin: 0;
   padding: 0;
+  /* Shows when a phone scrolls past the edge. */
+  background: #3b2a63;
 }
 
 body {
   font-size: 20px;
+  font-weight: 500;
 }
 
-.screen {
-  background-image: url("../public/img/background.png");
-  background-repeat: no-repeat;
-  background-size: cover;
+button,
+[role="button"] {
+  font-weight: 700;
+}
+
+/* A white button (or bar) that stands on the backdrop. */
+.on-sky {
+  background: #fff;
+  color: #241019;
+}
+
+/*
+  A card filled with a colour: text turns white, "primary" becomes the white
+  button and "default" the dark one. Works for all HeroUI components inside.
+  Fields and lists on a white ground take .on-white to switch back.
+*/
+.on-color {
+  --heroui-foreground: 0 0% 100%;
+  --heroui-primary: 0 0% 100%;
+  --heroui-primary-foreground: 333 38% 10%;
+  --heroui-default: 333 38% 10%;
+  --heroui-default-foreground: 0 0% 100%;
+  --heroui-default-500: 0 0% 100%;
+  --heroui-danger: 0 100% 93%;
+  color: #fff;
+}
+
+.on-white {
+  --heroui-foreground: 333 38% 10%;
+  --heroui-default-500: 333 12% 40%;
+  background: #fff;
+  color: #241019;
 }
 
 .lottie-animation {

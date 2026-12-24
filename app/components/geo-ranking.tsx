@@ -23,7 +23,7 @@ export function GeoRanking({ geo, className = "" }: { geo: LiveGeo; className?: 
         <li
           key={guess.participantId}
           className={`flex items-center gap-3 rounded-xl px-4 py-2 ${
-            i === 0 ? "bg-primary font-bold text-primary-foreground" : "bg-default-100 text-foreground"
+            i === 0 ? "bg-primary font-bold text-primary-foreground" : "bg-default/60 text-default-foreground"
           }`}
         >
           <span
