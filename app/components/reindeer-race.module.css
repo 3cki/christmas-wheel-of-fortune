@@ -253,7 +253,8 @@
 /* A duel between lanes that are far apart: each half shows one of the two. */
 .split {
   position: absolute;
-  inset: 9cqh 0;
+  /* A little under the bars. */
+  inset: 8.5cqh 0;
   display: grid;
   grid-template-rows: 1fr 1fr;
   gap: 1.6cqh;
