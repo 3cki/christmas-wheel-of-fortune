@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import { loadSession } from "./data";
-import { distanceBetweenPlaces } from "./distance";
+import { distanceInMeters } from "./distance";
 import {
   type GameCategory,
   type GameSession,
@@ -176,7 +176,7 @@ async function drawChallenge(session: GameSession, roundId: string, another: boo
         case "translate":
           return { ...base, ...translated };
         case "distance":
-          return { ...base, places: [null, null], distance: null, error: "" };
+          return { ...base, places: [null, null], distance: null };
         default:
           return base;
       }
@@ -196,30 +196,20 @@ async function drawChallenge(session: GameSession, roundId: string, another: boo
   );
 }
 
-async function setPlace(
+function setPlace(
   sessionId: string,
   command: Extract<LiveCommand, { type: "place" }>
 ): Promise<void> {
-  let places: LiveRound["places"] | undefined;
-  await updateRound(sessionId, command.roundId, (round) => {
-    places = [...round.places];
+  return updateRound(sessionId, command.roundId, (round) => {
+    const places: LiveRound["places"] = [...round.places];
     places[command.slot] = command.place;
-    return { places, distance: null, showAnswer: false, error: "" };
+    const [from, to] = places;
+    return {
+      places,
+      distance: from && to ? distanceInMeters(from, to) : null,
+      showAnswer: false,
+    };
   });
-  const [from, to] = places ?? [];
-  if (!from || !to) return;
-
-  let result: Partial<LiveRound>;
-  try {
-    result = { distance: await distanceBetweenPlaces(from.id, to.id) };
-  } catch (error) {
-    console.error("Distance calculation error:", error);
-    result = { error: "Die Entfernung konnte nicht berechnet werden." };
-  }
-  await updateRound(sessionId, command.roundId, (round) =>
-    // Someone may have picked another place in the meantime.
-    round.places[0]?.id === from.id && round.places[1]?.id === to.id ? result : null
-  );
 }
 
 /** Runs a command. Commands that no longer fit the state are ignored. */

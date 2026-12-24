@@ -31,7 +31,7 @@ See `.env.example`.
 - `DATABASE_URL` (pooled is fine, the client uses `prepare: false`); `DATABASE_URL_UNPOOLED` is preferred for migrations.
 - `ADMIN_PASSWORD` + `AUTH_SECRET`: single admin login. `lib/auth-token.ts` signs an HMAC cookie (Web Crypto, used by `proxy.ts` and the server).
 - `BLOB_STORE_ID` (OIDC, newer stores) or `BLOB_READ_WRITE_TOKEN`: admin image uploads go browser → Vercel Blob with presigned URLs (`uploadPresigned` + `handleUploadPresigned`/`issueSignedToken` in `/api/upload`). Stores are private by default: images are then saved as `/api/blob/<pathname>` and streamed to signed-in users; `BLOB_ACCESS=public` stores the public URL instead (`lib/blob.ts`).
-- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`: Maps JS + Places in the browser (`useGoogleMapsLoaded` in `app/components/providers/google-maps-provider.tsx`) and Places Details in `lib/distance.ts`.
+- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`: Maps JS + Places API (New), only in the browser (`useGoogleMapsLoaded` in `app/components/providers/google-maps-provider.tsx`). The key is website-restricted, so Google rejects it in server calls. It is inlined at build time in GitHub Actions, so it must not be a *sensitive* Vercel variable (`vercel pull` returns those empty).
 - `GOOGLE_CREDENTIALS_JSON` (raw or base64 service account JSON, `lib/google.ts`) for `lib/translate.ts` and `/api/tts`; falls back to Application Default Credentials.
 
 ## Architecture
@@ -51,7 +51,7 @@ Next.js 16 App Router (Turbopack) with React 19. UI is HeroUI v2 (the renamed Ne
 - `letter`: random letter from `config.letters`.
 - `photo` / `question`: a question by id, without repeats until exhausted (`usedQuestionIds`).
 - `translate`: `lib/translate.ts` translates `config.sentence` into one of `config.languages`. The `play` command makes only the TV read it out (`useSentenceAudio`); `/api/tts` only voices that category's `ttsCode`s and short text, so it can't be an open TTS proxy.
-- `distance`: two `PlacesAutocomplete` picks on either screen, `lib/distance.ts` returns the haversine distance.
+- `distance`: two `PlacesAutocomplete` picks on either screen. The browser looks up the coordinates and sends them with the `place` command; the server computes the haversine distance (`lib/distance.ts`).
 
 Participants change through live commands too, and show at once before the server answers.
 

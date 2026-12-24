@@ -228,7 +228,6 @@ function RoundSummary({ view }: { view: RoundView }) {
       return (
         <>
           <PlaceInputs round={round} />
-          {round.error && <p className="text-lg text-danger">{round.error}</p>}
           {round.showAnswer && round.distance !== null && (
             <p className="text-3xl font-bold text-primary">{formatDistance(round.distance)}</p>
           )}
