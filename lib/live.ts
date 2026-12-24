@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_STROKES, NO_DRAWING, drawingSchema, strokeSchema } from "./draw";
+import { MAX_STROKES, NO_DRAWING, drawingSchema, sheetSchema, strokeSchema } from "./draw";
 import type { GameCategory, GameParticipant } from "./game-types";
 import { santaSchema } from "./santa";
 
@@ -165,6 +165,7 @@ export const liveCommandSchema = z.discriminatedUnion("type", [
     roundId,
     draw: z.number().int(),
     at: z.number().int().min(0),
+    sheet: sheetSchema,
     strokes: z.array(strokeSchema).max(MAX_STROKES),
   }),
   z.object({ type: z.literal("close"), roundId }),

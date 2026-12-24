@@ -52,15 +52,7 @@ export default function Remote({
       <div
         className="h-dvh touch-manipulation select-none pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
       >
-        {/* On a small phone the sheet of a "draw" round gets the space the card doesn't need. */}
-        <main className="grid h-full portrait:grid-rows-2 landscape:grid-cols-2 max-[500px]:portrait:has-[[data-draw-pad]]:grid-rows-[auto_minmax(0,1fr)]">
-          <section className="min-h-0 min-w-0 p-3" aria-label="Spiel">
-            <RemoteControls>
-              <RoundPanel />
-            </RemoteControls>
-          </section>
-          <SidePanel />
-        </main>
+        <Panels />
         <ConnectionNotice />
       </div>
     </LiveGameProvider>
@@ -80,21 +72,25 @@ function ConnectionNotice() {
   );
 }
 
-/** The other half: the list, or the sheet while someone draws. */
-function SidePanel() {
+/** The two halves, or the sheet over the whole screen while someone draws. */
+function Panels() {
   const view = useRound();
   const isDrawing = view?.category.kind === "draw" && view.round.step === "challenge";
   return (
-    <section
-      className="min-h-0 min-w-0 p-3"
-      aria-label={isDrawing ? "Malen" : "Teilnehmer und Geschenke"}
-    >
+    <>
+      {isDrawing && <DrawPad key={`${view.round.id}/${view.round.drawing.draw}`} view={view} />}
       {/* Only hidden, so that a half-typed name is still there afterwards. */}
-      <div className={isDrawing ? "hidden" : "h-full"}>
-        <ListPanel />
-      </div>
-      {isDrawing && <DrawPad key={`${view.round.id}/${view.round.drawing.draw}`} round={view.round} />}
-    </section>
+      <main className={isDrawing ? "hidden" : "grid h-full portrait:grid-rows-2 landscape:grid-cols-2"}>
+        <section className="min-h-0 min-w-0 p-3" aria-label="Spiel">
+          <RemoteControls>
+            <RoundPanel />
+          </RemoteControls>
+        </section>
+        <section className="min-h-0 min-w-0 p-3" aria-label="Teilnehmer und Geschenke">
+          <ListPanel />
+        </section>
+      </main>
+    </>
   );
 }
 
@@ -289,16 +285,6 @@ function RoundSummary({ view }: { view: RoundView }) {
     case "geo":
       // A new place starts over with the list of names.
       return <GeoSummary key={round.geo.draw} view={view} />;
-
-    case "draw":
-      return (
-        <div className="my-auto flex max-w-full flex-col gap-2">
-          <p className="text-lg">Male:</p>
-          <p className="text-4xl font-bold break-words hyphens-auto text-primary" lang="de">
-            {round.drawing.word}
-          </p>
-        </div>
-      );
 
     default:
       return null;

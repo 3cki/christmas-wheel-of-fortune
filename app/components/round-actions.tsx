@@ -66,7 +66,7 @@ export function RoundActions({
         : kind === "geo"
           ? round.geo.spot !== null
           : kind === "draw"
-            ? round.drawing.word !== ""
+            ? round.drawing.strokes.length > 0
             : Boolean(question?.answer || question?.answerUrl);
   // Another one would throw away the pins or the drawing.
   const isUnderway =

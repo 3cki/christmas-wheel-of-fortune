@@ -6,10 +6,10 @@ export function useSheet(canvasRef: RefObject<HTMLCanvasElement | null>, paint: 
     const canvas = canvasRef.current;
     if (!canvas) return;
     const observer = new ResizeObserver(() => {
-      const size = Math.round(canvas.clientWidth * window.devicePixelRatio);
-      if (size === 0) return;
-      canvas.width = size;
-      canvas.height = size;
+      const { clientWidth, clientHeight } = canvas;
+      if (clientWidth === 0 || clientHeight === 0) return;
+      canvas.width = Math.round(clientWidth * window.devicePixelRatio);
+      canvas.height = Math.round(clientHeight * window.devicePixelRatio);
       paint();
     });
     observer.observe(canvas);

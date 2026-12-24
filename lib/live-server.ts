@@ -272,9 +272,9 @@ async function drawChallenge(session: GameSession, roundId: string, another: boo
           return {
             ...base,
             drawing: {
+              ...NO_DRAWING,
               draw: round.drawing.draw + 1,
               word: pickWord(category, current.usedWords, round.drawing.word),
-              strokes: [],
             },
           };
         default:
@@ -347,12 +347,12 @@ function setGuess(
 
 function setInk(
   sessionId: string,
-  { roundId, draw, at, strokes }: Extract<LiveCommand, { type: "ink" }>
+  { roundId, draw, at, sheet, strokes }: Extract<LiveCommand, { type: "ink" }>
 ): Promise<void> {
   return updateRound(sessionId, roundId, ({ step, drawing }) => {
     if (step !== "challenge" || drawing.draw !== draw) return null;
     if (at > drawing.strokes.length || at + strokes.length > MAX_STROKES) return null;
-    return { drawing: { ...drawing, strokes: [...drawing.strokes.slice(0, at), ...strokes] } };
+    return { drawing: { ...drawing, sheet, strokes: [...drawing.strokes.slice(0, at), ...strokes] } };
   });
 }
 
