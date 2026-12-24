@@ -60,3 +60,11 @@ body {
     font-size: 12px;
   }
 }
+
+/* Names on the pins of the result map (geo-maps.tsx). */
+.geo-label {
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+}

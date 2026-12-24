@@ -21,6 +21,7 @@ interface BaseModalProps {
   footer?: ReactNode;
   headerProps?: HTMLAttributes<HTMLElement>;
   modalRef?: RefObject<HTMLElement | null>;
+  contentClassName?: string;
 }
 
 export function BaseModal({
@@ -34,6 +35,7 @@ export function BaseModal({
   footer,
   headerProps,
   modalRef,
+  contentClassName = "",
 }: BaseModalProps) {
   return (
     <Modal
@@ -46,7 +48,7 @@ export function BaseModal({
       backdrop="opaque"
       ref={modalRef}
     >
-      <ModalContent className="border border-dotted border-red-400 border-8 rounded-xl">
+      <ModalContent className={`border border-dotted border-red-400 border-8 rounded-xl ${contentClassName}`}>
         {(onClose) => (
           <>
             <ModalHeader

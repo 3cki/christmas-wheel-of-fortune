@@ -7,6 +7,7 @@ import { parseCategoryConfig } from "@/lib/game-types";
 import { type RoundView, useRound } from "@/app/hooks/use-round";
 import { useSentenceAudio } from "@/app/hooks/use-sentence-audio";
 import { useGameSession } from "./game-context";
+import { GeoContent } from "./geo-tv";
 import { useLiveGame } from "./live-game";
 import { PlaceInputs, formatDistance } from "./place-inputs";
 import { RoundActions } from "./round-actions";
@@ -38,6 +39,7 @@ export default function QuestionModal() {
 
   if (!view) return null;
   const { round, category } = view;
+  const isFull = category.kind === "geo" && round.step === "challenge";
 
   return (
     <BaseModal
@@ -46,7 +48,9 @@ export default function QuestionModal() {
         if (!open) send({ type: "close", roundId: round.id });
       }}
       title={category.label}
-      size="3xl"
+      size={isFull ? "full" : "3xl"}
+      // Undoes the shift if the smaller dialog was dragged before.
+      contentClassName={isFull ? "transform-none!" : ""}
       modalRef={targetRef}
       headerProps={moveProps}
       footer={
@@ -149,6 +153,9 @@ function RoundContent({ view }: { view: RoundView }) {
         </div>
       );
     }
+
+    case "geo":
+      return <GeoContent view={view} />;
 
     case "translate":
       return <TranslateContent view={view} />;

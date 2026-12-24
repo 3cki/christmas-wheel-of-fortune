@@ -14,6 +14,7 @@ import {
   type LiveRound,
   type LiveSnapshot,
   type LiveState,
+  NO_GEO,
   parseLiveState,
 } from "./live";
 import * as santa from "./santa";
@@ -169,6 +170,7 @@ function startRound(session: GameSession): LiveRound | null {
     plays: 0,
     places: [null, null],
     distance: null,
+    geo: NO_GEO,
     error: "",
   };
 }
@@ -242,6 +244,8 @@ async function drawChallenge(session: GameSession, roundId: string, another: boo
           return { ...base, ...translated };
         case "distance":
           return { ...base, places: [null, null], distance: null };
+        case "geo":
+          return { ...base, geo: { ...NO_GEO, draw: round.geo.draw + 1 }, error: "" };
         default:
           return base;
       }
@@ -277,6 +281,31 @@ function setPlace(
   });
 }
 
+function setSpot(
+  sessionId: string,
+  { roundId, draw, spot }: Extract<LiveCommand, { type: "spot" }>
+): Promise<void> {
+  return updateRound(sessionId, roundId, ({ geo }) => {
+    if (geo.draw !== draw || geo.spot) return null;
+    return spot
+      ? { geo: { ...geo, spot }, error: "" }
+      : { error: "Street View hat keinen Ort gefunden." };
+  });
+}
+
+/** One guess per person; until the solution is shown it can be changed. */
+function setGuess(
+  sessionId: string,
+  { roundId, draw, participantId, lat, lng }: Extract<LiveCommand, { type: "guess" }>
+): Promise<void> {
+  return updateRound(sessionId, roundId, ({ geo, showAnswer }) => {
+    if (geo.draw !== draw || !geo.spot || showAnswer) return null;
+    const guess = { participantId, lat, lng, distance: distanceInMeters(geo.spot, { lat, lng }) };
+    const others = geo.guesses.filter((g) => g.participantId !== participantId);
+    return { geo: { ...geo, guesses: [...others, guess] } };
+  });
+}
+
 /** Runs a command. Commands that no longer fit the state are ignored. */
 export async function runCommand(sessionId: string, command: LiveCommand): Promise<void> {
   const db = getDb();
@@ -303,6 +332,10 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
       );
     case "place":
       return setPlace(sessionId, command);
+    case "spot":
+      return setSpot(sessionId, command);
+    case "guess":
+      return setGuess(sessionId, command);
     case "close":
       return closeRound(sessionId, command.roundId);
     case "addParticipant":

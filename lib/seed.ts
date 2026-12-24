@@ -62,25 +62,6 @@ export const DEFAULT_LANGUAGES: Language[] = [
   { code: "id", name: "Indonesisch", ttsCode: "id-ID" },
 ];
 
-const BERLIN_PHOTOS: SeedQuestion[] = [
-  { imageUrl: "/img/berlin/berlin_1.png", answerUrl: "https://maps.app.goo.gl/Zwc12D2eL6ELmuA28" },
-  { imageUrl: "/img/berlin/berlin_2.png", answerUrl: "https://maps.app.goo.gl/8igPsoapxe8pATfK8" },
-  { imageUrl: "/img/berlin/berlin_3.png", answerUrl: "https://maps.app.goo.gl/V2fsgMXwGZMQraAX9" },
-  { imageUrl: "/img/berlin/berlin_4.png", answerUrl: "https://maps.app.goo.gl/1QsdcGSE2oXnhvyo7" },
-  { imageUrl: "/img/berlin/berlin_5.png", answerUrl: "https://maps.app.goo.gl/bFYKxqoWmjSSRsaj6" },
-  { imageUrl: "/img/berlin/berlin_6.png", answerUrl: "https://maps.app.goo.gl/bHJ9swTBgVKKKWKZ8" },
-  { imageUrl: "/img/berlin/berlin_7.png", answerUrl: "https://maps.app.goo.gl/oGBW2196d6CGG4ER6" },
-  { imageUrl: "/img/berlin/berlin_8.png", answerUrl: "https://maps.app.goo.gl/2Cnkgsw99ePjy6cY8" },
-  { imageUrl: "/img/berlin/berlin_9.png", answerUrl: "https://maps.app.goo.gl/nBhk1oTwXGaUnc3w9" },
-  { imageUrl: "/img/berlin/berlin_10.png", answerUrl: "https://maps.app.goo.gl/r8YCCkmbBZAh27wx6" },
-  { imageUrl: "/img/berlin/berlin_11.png", answerUrl: "https://maps.app.goo.gl/viRZEP5wUtpsYTVj7" },
-  { imageUrl: "/img/berlin/berlin_12.png", answerUrl: "https://maps.app.goo.gl/wgfsrBDvtRCkyDbu8" },
-  { imageUrl: "/img/berlin/berlin_13.png", answerUrl: "https://maps.app.goo.gl/GoibUL9VhMd1of9M8" },
-  { imageUrl: "/img/berlin/berlin_14.png", answerUrl: "https://maps.app.goo.gl/Ro2RvgXqHqgkZVnF8" },
-  { imageUrl: "/img/berlin/berlin_15.png", answerUrl: "https://maps.app.goo.gl/rWYf5iGs8hhJ1Vz17" },
-  { imageUrl: "/img/berlin/berlin_16.png", answerUrl: "https://maps.app.goo.gl/YRSXYyXy96G6NbYh7" },
-]
-
 export const DEFAULT_CATEGORIES: SeedCategory[] = [
   {
     kind: "instruction",
@@ -92,14 +73,13 @@ export const DEFAULT_CATEGORIES: SeedCategory[] = [
     config: {},
   },
   {
-    kind: "photo",
+    kind: "geo",
     label: "Wo in Berlin?",
     color: "#308060",
     imageUrl: "/img/truefalse.png",
     description:
-      "Erkennst du Berlin? Dir wird ein Foto von einem Ort in Berlin gezeigt. Rate, wo genau das Foto aufgenommen wurde!",
+      "Erkennst du Berlin? Ihr landet irgendwo in Berlin und seht euch in Street View um. Jeder setzt auf der Karte der Fernbedienung einen Pin. Wer am nächsten dran ist, gewinnt!",
     config: { prompt: "Wo in Berlin ist das?" },
-    questions: BERLIN_PHOTOS,
   },
   {
     kind: "letter",
@@ -153,6 +133,7 @@ export function newCategoryDefaults(kind: CategoryKind): SeedCategory {
     question: "Quizfrage",
     translate: "Sprache Raten",
     distance: "Entfernung Raten",
+    geo: "Wo ist das?",
   };
   return {
     kind,

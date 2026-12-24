@@ -21,6 +21,35 @@ const placeSchema = z.object({
 });
 export type LivePlace = z.infer<typeof placeSchema>;
 
+const latLngSchema = placeSchema.omit({ name: true });
+
+const spotSchema = latLngSchema.extend({
+  /** Google's id of the panorama. */
+  pano: z.string().min(1).max(300),
+  heading: z.number().min(-360).max(360),
+  /** Address, only shown with the solution. */
+  label: z.string().max(300),
+});
+export type LiveSpot = z.infer<typeof spotSchema>;
+
+const guessSchema = latLngSchema.extend({
+  participantId: z.string(),
+  /** Meters from the spot. */
+  distance: z.number(),
+});
+export type LiveGuess = z.infer<typeof guessSchema>;
+
+const geoSchema = z.object({
+  /** Goes up with every new place, so late answers for the last one are dropped. */
+  draw: z.number().int().default(0),
+  /** Null while the TV looks for a place. */
+  spot: spotSchema.nullable().default(null),
+  guesses: z.array(guessSchema).default([]),
+});
+export type LiveGeo = z.infer<typeof geoSchema>;
+
+export const NO_GEO: LiveGeo = { draw: 0, spot: null, guesses: [] };
+
 const roundSchema = z.object({
   id: z.string(),
   categoryId: z.string(),
@@ -39,6 +68,7 @@ const roundSchema = z.object({
   plays: z.number().int(),
   places: z.tuple([placeSchema.nullable(), placeSchema.nullable()]),
   distance: z.number().nullable(),
+  geo: geoSchema.default(NO_GEO),
   error: z.string(),
 });
 export type LiveRound = z.infer<typeof roundSchema>;
@@ -80,6 +110,20 @@ export const liveCommandSchema = z.discriminatedUnion("type", [
     roundId,
     slot: z.union([z.literal(0), z.literal(1)]),
     place: placeSchema,
+  }),
+  // The TV looks up the place, because the Maps key only works in the browser.
+  // A null spot means that it found none.
+  z.object({
+    type: z.literal("spot"),
+    roundId,
+    draw: z.number().int(),
+    spot: spotSchema.nullable(),
+  }),
+  latLngSchema.extend({
+    type: z.literal("guess"),
+    roundId,
+    draw: z.number().int(),
+    participantId,
   }),
   z.object({ type: z.literal("close"), roundId }),
   z.object({

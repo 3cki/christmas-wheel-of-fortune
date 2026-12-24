@@ -9,6 +9,7 @@ const REVEAL_LABELS = {
   question: "Lösung zeigen",
   translate: "Sprache zeigen",
   distance: "Entfernung zeigen",
+  geo: "Auflösen",
 } as const;
 
 const ANOTHER_LABELS = {
@@ -17,6 +18,7 @@ const ANOTHER_LABELS = {
   question: "Andere Frage",
   translate: "Andere Sprache",
   distance: "Neu starten",
+  geo: "Neuer Ort",
 } as const;
 
 function lookup(labels: Partial<Record<string, string>>, kind: string): string | undefined {
@@ -59,9 +61,14 @@ export function RoundActions({
       ? round.translation !== null
       : kind === "distance"
         ? round.distance !== null
-        : Boolean(question?.answer || question?.answerUrl);
+        : kind === "geo"
+          ? round.geo.spot !== null
+          : Boolean(question?.answer || question?.answerUrl);
+  // A new place would throw away the pins that were already set.
+  const hasOpenGuesses = kind === "geo" && !round.showAnswer && round.geo.guesses.length > 0;
   const canDrawAnother =
-    !isInstructionOnly && (kind === "photo" || kind === "question" ? questionCount > 1 : true);
+    !isInstructionOnly &&
+    !hasOpenGuesses && (kind === "photo" || kind === "question" ? questionCount > 1 : true);
   const nothingToRestart = kind === "distance" && !round.places[0] && !round.places[1];
 
   return (

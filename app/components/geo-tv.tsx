@@ -1,0 +1,63 @@
+"use client";
+
+import { Spinner } from "@heroui/react";
+import { parseCategoryConfig } from "@/lib/game-types";
+import type { RoundView } from "@/app/hooks/use-round";
+import { useSpotSearch } from "@/app/hooks/use-spot-search";
+import { ResultMap, StreetView } from "./geo-maps";
+import { GeoRanking, useNameOf } from "./geo-ranking";
+import { useGoogleMapsLoaded } from "./providers/google-maps-provider";
+
+/** On the TV: the place in Street View, then the map with all guesses. */
+export function GeoContent({ view }: { view: RoundView }) {
+  useSpotSearch(view);
+  const isLoaded = useGoogleMapsLoaded();
+  const nameOf = useNameOf();
+  const { round, category } = view;
+  const { geo } = round;
+  const { prompt } = parseCategoryConfig("geo", category.config);
+  const count = geo.guesses.length;
+
+  if (round.error) {
+    return <p className="m-auto text-3xl text-danger">{round.error}</p>;
+  }
+  if (!geo.spot || !isLoaded) {
+    return (
+      <div className="m-auto flex flex-col items-center gap-6">
+        <Spinner size="lg" />
+        <p className="text-3xl">Wir reisen an einen geheimen Ort...</p>
+      </div>
+    );
+  }
+
+  if (round.showAnswer) {
+    return (
+      <div className="flex min-h-0 flex-1 gap-6">
+        <div className="min-w-0 flex-1">
+          <ResultMap geo={geo} nameOf={nameOf} />
+        </div>
+        <div className="flex w-1/3 max-w-lg flex-col gap-4 overflow-y-auto">
+          {geo.spot.label && <p className="text-2xl font-bold">📍 {geo.spot.label}</p>}
+          <GeoRanking geo={geo} className="text-3xl" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="min-h-0 flex-1">
+        <StreetView spot={geo.spot} />
+      </div>
+      {/* No names: a missing one would give away who brought the present. */}
+      <p className="text-center text-2xl">
+        {prompt && <span className="font-bold">{prompt} </span>}
+        {count === 0
+          ? "Setzt eure Pins auf der Fernbedienung."
+          : count === 1
+            ? "1 Tipp ist da."
+            : `${count} Tipps sind da.`}
+      </p>
+    </div>
+  );
+}

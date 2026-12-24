@@ -48,12 +48,13 @@ Each category has a type, which decides how its challenge runs. Everything else 
 | --- | --- | --- |
 | **Nur Anleitung** | Shows the description only. | Song Raten, Montagsmaler |
 | **Zufallsbuchstabe** | Draws a random letter from your list. | Stadt Land Fluss |
-| **Foto raten** | Shows a random photo from your list; reveal text and/or a link. | Wo in Berlin? |
+| **Foto raten** | Shows a random photo from your list; reveal text and/or a link. | Sehenswürdigkeiten |
 | **Frage & Antwort** | Shows a random question from your list; reveal the answer. | Quiz |
 | **Sprache raten** | Translates your sentence into one of your languages and reads it aloud. Needs Google Cloud. | Sprache Raten |
 | **Entfernung raten** | Players pick two places, the app calculates the straight-line distance. Needs Google Maps. | Entfernung Raten |
+| **Ort raten** | Like GeoGuessr: the TV drops you at a random Street View spot in an area you choose. The phone goes around, everyone sets a pin on its map, and the closest one wins. Needs Google Maps. | Wo in Berlin? |
 
-The example content ("Beispielinhalte") recreates the original six categories, including the 16 Berlin photos in `public/img/berlin/`. Your own images can be uploaded in the admin (Vercel Blob) or linked by URL.
+The example content ("Beispielinhalte") has six categories to start from. Your own images can be uploaded in the admin (Vercel Blob) or linked by URL.
 
 ## Running it locally
 
@@ -95,7 +96,7 @@ Previews use the *Preview* environment variables, so point them at a separate Ne
 
 Both need a Google Cloud project with billing turned on.
 
-- **Entfernung raten** needs an API key in `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`. Enable **Maps JavaScript API** and **Places API (New)**; the older "Places API" isn't used. The key is sent to the browser, so restrict it to your website (`https://your-domain/*`) and to these two APIs. It then doesn't work on preview URLs or localhost unless you add those too. In Vercel, save it with *Sensitive* turned off: the site is built in GitHub Actions, where sensitive values arrive empty. It takes effect with the next deploy.
+- **Entfernung raten** and **Ort raten** need an API key in `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`. Enable **Maps JavaScript API** and **Places API (New)**; the older "Places API" isn't used. The key is sent to the browser, so restrict it to your website (`https://your-domain/*`) and to these two APIs. It then doesn't work on preview URLs or localhost unless you add those too. In Vercel, save it with *Sensitive* turned off: the site is built in GitHub Actions, where sensitive values arrive empty. It takes effect with the next deploy.
 - **Sprache raten** needs a service account. Enable **Cloud Translation API** and **Cloud Text-to-Speech API**, and give the service account the role **Cloud Translation API User** (Text-to-Speech needs no role). Set `GOOGLE_CREDENTIALS_JSON` to a service account key (raw JSON or base64), or locally `GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json`.
 
 The other category types work without any keys.
