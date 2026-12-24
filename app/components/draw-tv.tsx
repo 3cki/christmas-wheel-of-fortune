@@ -14,7 +14,7 @@ export function DrawContent({ view: { round } }: { view: RoundView }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="@container-size flex min-h-0 flex-1 items-center justify-center">
-        <Drawing key={draw} sheet={sheet} strokes={strokes} />
+        {sheet && <Drawing key={draw} sheet={sheet} strokes={strokes} />}
       </div>
       <p className="text-center text-4xl font-bold">
         {round.showAnswer

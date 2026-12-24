@@ -13,8 +13,6 @@ export const sheetSchema = z.object({
 });
 export type Sheet = z.infer<typeof sheetSchema>;
 
-export const SQUARE: Sheet = { width: SHEET, height: SHEET };
-
 export function sheetFor(width: number, height: number): Sheet {
   const side = (value: number) =>
     Math.max(100, Math.round((value / Math.max(width, height)) * SHEET));
@@ -68,12 +66,13 @@ export const drawingSchema = z.object({
   /** Goes up with every new word, so late lines for the last one are dropped. */
   draw: z.number().int().default(0),
   word: z.string().default(""),
-  sheet: sheetSchema.default(SQUARE),
+  /** Null until a phone has said which shape it has room for. */
+  sheet: sheetSchema.nullable().default(null),
   strokes: z.array(strokeSchema).default([]),
 });
 export type LiveDrawing = z.infer<typeof drawingSchema>;
 
-export const NO_DRAWING: LiveDrawing = { draw: 0, word: "", sheet: SQUARE, strokes: [] };
+export const NO_DRAWING: LiveDrawing = { draw: 0, word: "", sheet: null, strokes: [] };
 
 /**
  * The first line that `next` has and `known` doesn't (or not in full), or null
