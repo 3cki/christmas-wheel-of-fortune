@@ -87,6 +87,13 @@ button,
   color: #241019;
 }
 
+/* White on red in such a card, where "danger" is a light text colour. */
+.on-danger {
+  --heroui-danger: 351 61% 47%;
+  background: hsl(var(--heroui-danger));
+  color: #fff;
+}
+
 .lottie-animation {
   pointer-events: none;
 }
