@@ -30,11 +30,14 @@ export function RoundActions({
   view,
   questionCount,
   className,
+  hideAnother = false,
 }: {
   view: RoundView;
   questionCount: number;
   /** Extra classes for every button (the remote makes them bigger). */
   className?: string;
+  /** The remote has its own buttons for the next place of a "geo" round. */
+  hideAnother?: boolean;
 }) {
   const { send, pending } = useLiveGame();
   const { round, category, question, isInstructionOnly } = view;
@@ -67,6 +70,7 @@ export function RoundActions({
   // A new place would throw away the pins that were already set.
   const hasOpenGuesses = kind === "geo" && !round.showAnswer && round.geo.guesses.length > 0;
   const canDrawAnother =
+    !hideAnother &&
     !isInstructionOnly &&
     !hasOpenGuesses && (kind === "photo" || kind === "question" ? questionCount > 1 : true);
   const nothingToRestart = kind === "distance" && !round.places[0] && !round.places[1];

@@ -64,7 +64,7 @@ Each category has a type, which decides how its challenge runs. Everything else 
 | **Frage & Antwort** | Shows a random question from your list; reveal the answer. | Quiz |
 | **Sprache raten** | Translates your sentence into one of your languages and reads it aloud. Needs Google Cloud. | Sprache Raten |
 | **Entfernung raten** | Players pick two places, the app calculates the straight-line distance. Needs Google Maps. | Entfernung Raten |
-| **Ort raten** | Like GeoGuessr: the TV drops you at a random Street View spot in an area you choose. The phone goes around, everyone sets a pin on its map, and the closest one wins. Needs Google Maps. | Wo in Berlin? |
+| **Ort raten** | Like GeoGuessr: the TV drops you at a Street View spot: a well-known place from your list, anywhere in an area you choose, or a place typed in on the phone. The phone goes around, everyone sets a pin on its map, and the closest one wins. Needs Google Maps. | Wo in Berlin? |
 
 The example content ("Beispielinhalte") has six categories to start from. Your own images can be uploaded in the admin (Vercel Blob) or linked by URL.
 
