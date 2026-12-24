@@ -9,6 +9,8 @@ export interface Runner {
   late: number;
   /** The two who race for the win at the end. */
   duel?: "winner" | "rival";
+  /** The rival stays by the winner from the highlight on, see `gapAt`. */
+  chase?: { winner: Runner; gaps: number[] };
 }
 
 /** Small seeded generator (mulberry32) over a hash of the text. */
@@ -59,7 +61,7 @@ export function followRace(
   const covered = runners.map((runner) => positionAt(runner, t));
   const room = Math.max(0, width - widest);
   const length = width * 2.2 + 1600;
-  const spread = { wide: room * 2.3, narrow: deer * 27, split: deer * 9 }[kind];
+  const spread = { wide: room * 2.3, narrow: deer * 27, split: deer * 13 }[kind];
   const start = widest;
   const middle = width - room * { wide: 0.25, narrow: 0.25, split: 0.4 }[kind];
   const end = width - room * 0.15;
@@ -81,19 +83,31 @@ export function planRace(ids: string[], winnerId: string, seed: string): Runner[
   const winner = ids.indexOf(winnerId);
   const others = ids.map((_, i) => i).filter((i) => winner >= 0 && i !== winner);
   const rival = others[Math.floor(random() * others.length)];
+  // The sum of both waves makes the winner fast at the end.
+  const wave = 0.05 + random() * 0.25;
+  const first: Runner = { finish: 1, early: wave, late: 0.35 - wave, duel: "winner" };
+  // Who leads is a coin toss at every point before the line, so it says nothing
+  // about who wins.
+  const side = () => (random() < 0.5 ? -1 : 1);
+  const gaps = [
+    side() * (0.008 + random() * 0.01),
+    side() * (0.006 + random() * 0.008),
+    side() * (0.006 + random() * 0.009),
+    0.016 + random() * 0.01,
+  ];
   return ids.map((_, i) => {
-    const finish = 0.74 + random() * 0.1;
+    const finish = 0.73 + random() * 0.1;
     const early = random();
     const late = random();
-    // The sum of both waves decides who is fast at the end: the winner is, and
-    // passes the rival shortly before the line.
-    if (i === winner) {
-      const wave = 0.05 + early * 0.25;
-      return { finish: 1, early: wave, late: 0.35 - wave, duel: "winner" };
-    }
+    if (i === winner) return first;
     if (i === rival) {
-      const wave = -early * 0.6;
-      return { finish: 0.97, early: wave, late: -0.3 - wave, duel: "rival" };
+      return {
+        finish: 0.95,
+        early: early * 0.5 - 0.25,
+        late: late * 0.3 - 0.15,
+        duel: "rival",
+        chase: { winner: first, gaps },
+      };
     }
     // Weak enough waves to be behind those two from `SPOT_AT` on.
     return { finish, early: early * 0.8 - 0.4, late: late * 0.5 - 0.25 };
@@ -131,15 +145,30 @@ export function duelZoom(p: number, max: number): number {
   return 1 + (max * creep - 1) * smooth((p - DUEL_AT) / 0.14);
 }
 
+/** Shares of the running time at which the duel has its `gaps`. */
+const GAPS_AT = [0.6, 0.72, 0.84, 1];
+
+/** How far the winner is ahead of the rival at time `t`, negative if behind. */
+function gapAt(gaps: number[], t: number): number {
+  const times = GAPS_AT.map(raceTime);
+  const next = times.findIndex((time) => t < time);
+  if (next === 0) return gaps[0];
+  if (next < 0) return gaps[gaps.length - 1];
+  const share = (t - times[next - 1]) / (times[next] - times[next - 1]);
+  return gaps[next - 1] + (gaps[next] - gaps[next - 1]) * smooth(share);
+}
+
 /**
  * Track covered at time `t` (0 to 1). The waves vanish at both ends, and as
  * |early| + |late| stays below 1 nobody ever runs backwards.
  */
-export function positionAt({ finish, early, late }: Runner, t: number): number {
-  return (
+export function positionAt({ finish, early, late, chase }: Runner, t: number): number {
+  const own =
     finish *
     (t +
       (early * Math.sin(2 * Math.PI * t)) / (2 * Math.PI) +
-      (late * Math.sin(4 * Math.PI * t)) / (4 * Math.PI))
-  );
+      (late * Math.sin(4 * Math.PI * t)) / (4 * Math.PI));
+  if (!chase) return own;
+  const near = positionAt(chase.winner, t) - gapAt(chase.gaps, t);
+  return own + (near - own) * smooth((t - 0.28) / 0.36);
 }
