@@ -5,6 +5,7 @@ import { Button, Input } from "@heroui/react";
 import { TrashIcon, MinusIcon, PlusIcon } from "@heroicons/react/24/solid";
 import clsx from "clsx";
 import type { GameParticipant as Participant } from "@/lib/game-types";
+import { isInvolved, isPlayer, winsLeft } from "@/lib/santa";
 import { useLiveGame } from "./live-game";
 
 interface ParticipantActions {
@@ -14,7 +15,12 @@ interface ParticipantActions {
 
 // Changes show at once and are saved to the session in the background.
 export default function Table() {
-  const { participants, send } = useLiveGame();
+  const { participants, state, send } = useLiveGame();
+  const { presents } = state.santa;
+  const santaProps = (id: string) => ({
+    winsLeft: isPlayer(presents, id) ? winsLeft(presents, id) : null,
+    canRemove: !isInvolved(presents, id),
+  });
 
   const actions: ParticipantActions = {
     remove: (id) => send({ type: "removeParticipant", id }),
@@ -44,6 +50,7 @@ export default function Table() {
               <tr className="border-b-2 border-gray-200">
                 <th className="text-left py-2 px-2 w-10">#</th>
                 <th className="text-left py-2 px-2">Name</th>
+                <th></th>
                 <th className="text-center py-2 px-2">Geschenke</th>
                 <th className="w-8"></th>
               </tr>
@@ -55,6 +62,7 @@ export default function Table() {
                   participant={participant}
                   rank={index + 1}
                   actions={actions}
+                  {...santaProps(participant.id)}
                 />
               ))}
             </tbody>
@@ -71,6 +79,7 @@ export default function Table() {
               <tr className="border-b-2 border-gray-200">
                 <th className="text-left py-2 px-2 w-10">#</th>
                 <th className="text-left py-2 px-2">Name</th>
+                <th></th>
                 <th className="text-center py-2 px-2">Geschenke</th>
                 <th className="w-8"></th>
               </tr>
@@ -82,6 +91,7 @@ export default function Table() {
                   participant={participant}
                   rank={midpoint + index + 1}
                   actions={actions}
+                  {...santaProps(participant.id)}
                 />
               ))}
             </tbody>
@@ -97,10 +107,15 @@ function ParticipantRow({
   participant,
   rank,
   actions,
+  winsLeft,
+  canRemove,
 }: {
   participant: Participant;
   rank: number;
   actions: ParticipantActions;
+  /** Presents they can still win, null if they don't play for any. */
+  winsLeft: number | null;
+  canRemove: boolean;
 }) {
 
   const getRankEmoji = (rank: number) => {
@@ -119,6 +134,12 @@ function ParticipantRow({
     >
       <td className="py-1.5 px-2 text-base w-10">{getRankEmoji(rank)}</td>
       <td className="py-1.5 px-2 font-medium truncate max-w-[100px]">{participant.name}</td>
+      <td
+        className={clsx("py-1.5 text-sm whitespace-nowrap", winsLeft === 0 && "opacity-40")}
+        title={winsLeft === null ? undefined : `Kann noch ${winsLeft} Geschenke gewinnen`}
+      >
+        {winsLeft !== null && `🎟️${winsLeft}`}
+      </td>
       <td className="py-1.5 px-2">
         <div className="flex items-center justify-center gap-1.5">
           <Button
@@ -154,6 +175,7 @@ function ParticipantRow({
           color="danger"
           variant="flat"
           className="min-w-6 w-6 h-6"
+          isDisabled={!canRemove}
           onPress={() => actions.remove(participant.id)}
           aria-label={`Remove ${participant.name}`}
         >

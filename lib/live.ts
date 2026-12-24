@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { GameParticipant } from "./game-types";
+import { santaSchema } from "./santa";
 
 // The running game, shared by every screen that has the session open (TV and
 // remote control). The server owns it: screens send commands to
@@ -45,6 +46,7 @@ export type LiveRound = z.infer<typeof roundSchema>;
 export const liveStateSchema = z.object({
   round: roundSchema.nullable().default(null),
   usedQuestionIds: z.array(z.string()).default([]),
+  santa: santaSchema.default(santaSchema.parse({})),
 });
 export type LiveState = z.infer<typeof liveStateSchema>;
 
@@ -63,6 +65,7 @@ export interface LiveSnapshot {
 
 const roundId = z.string().max(100);
 const participantId = z.string().uuid();
+const presentId = z.string().uuid();
 
 // Round commands name the round they were meant for, so a late tap from the
 // other screen can't act on the next one.
@@ -90,5 +93,20 @@ export const liveCommandSchema = z.discriminatedUnion("type", [
     delta: z.number().int().min(-100).max(100),
   }),
   z.object({ type: z.literal("removeParticipant"), id: participantId }),
+  // The present rounds (lib/santa.ts). They name the present they are about.
+  z.object({
+    type: z.literal("addPresent"),
+    id: presentId,
+    number: z.number().int().min(1).max(9999),
+    giverId: participantId.nullable(),
+    recipientId: participantId.nullable(),
+  }),
+  z.object({ type: z.literal("removePresent"), presentId }),
+  z.object({ type: z.literal("startPresents") }),
+  z.object({ type: z.literal("award"), presentId, winnerId: participantId.nullable() }),
+  z.object({ type: z.literal("deliver"), presentId }),
+  z.object({ type: z.literal("nextPresent") }),
+  z.object({ type: z.literal("undoHandout"), presentId }),
+  z.object({ type: z.literal("resetPresents") }),
 ]);
 export type LiveCommand = z.infer<typeof liveCommandSchema>;
