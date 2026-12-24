@@ -14,9 +14,9 @@ const translationSchema = z.object({
 export type LiveTranslation = z.infer<typeof translationSchema>;
 
 const placeSchema = z.object({
-  // Google place IDs are URL-safe base64-like strings.
-  id: z.string().regex(/^[A-Za-z0-9_-]{1,512}$/),
   name: z.string().max(300),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
 });
 export type LivePlace = z.infer<typeof placeSchema>;
 

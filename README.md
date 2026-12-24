@@ -81,8 +81,10 @@ Previews use the *Preview* environment variables, so point them at a separate Ne
 
 ## Google services
 
-- **Entfernung raten** uses the Maps JavaScript API and Places API. Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`. This key is sent to the browser, so restrict it to your domain and to these two APIs in the Google Cloud console.
-- **Sprache raten** uses Cloud Translation and Cloud Text-to-Speech. Set `GOOGLE_CREDENTIALS_JSON` to a service account key (raw JSON or base64), or locally `GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json`.
+Both need a Google Cloud project with billing turned on.
+
+- **Entfernung raten** needs an API key in `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`. Enable **Maps JavaScript API** and **Places API (New)**; the older "Places API" isn't used. The key is sent to the browser, so restrict it to your website (`https://your-domain/*`) and to these two APIs. It then doesn't work on preview URLs or localhost unless you add those too. In Vercel, save it with *Sensitive* turned off: the site is built in GitHub Actions, where sensitive values arrive empty. It takes effect with the next deploy.
+- **Sprache raten** needs a service account. Enable **Cloud Translation API** and **Cloud Text-to-Speech API**, and give the service account the role **Cloud Translation API User** (Text-to-Speech needs no role). Set `GOOGLE_CREDENTIALS_JSON` to a service account key (raw JSON or base64), or locally `GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json`.
 
 The other category types work without any keys.
 

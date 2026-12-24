@@ -136,14 +136,10 @@ function RoundContent({ view }: { view: RoundView }) {
 
     case "distance": {
       const { prompt } = parseCategoryConfig("distance", category.config);
-      const isCalculating =
-        round.places[0] && round.places[1] && round.distance === null && !round.error;
       return (
         <div className="flex flex-col gap-6 justify-center items-center">
           {prompt && <p className="text-xl">{prompt}</p>}
           <PlaceInputs round={round} />
-          {isCalculating && <p className="text-default-500">Berechne Entfernung...</p>}
-          {round.error && <p className="text-lg text-danger">{round.error}</p>}
           {round.showAnswer && round.distance !== null && (
             <div className="flex flex-col items-center gap-2 mt-4">
               <p className="text-lg text-default-500">Luftlinie:</p>
