@@ -12,6 +12,7 @@ export const CATEGORY_KINDS = [
   "question",
   "translate",
   "distance",
+  "geo",
 ] as const;
 
 export type CategoryKind = (typeof CATEGORY_KINDS)[number];
@@ -23,6 +24,7 @@ export const CATEGORY_KIND_LABELS: Record<CategoryKind, string> = {
   question: "Frage & Antwort",
   translate: "Sprache raten (Google Übersetzer)",
   distance: "Entfernung raten (Google Maps)",
+  geo: "Ort raten (Google Street View)",
 };
 
 export const CATEGORY_KIND_HELP: Record<CategoryKind, string> = {
@@ -35,6 +37,8 @@ export const CATEGORY_KIND_HELP: Record<CategoryKind, string> = {
     "Übersetzt einen Satz in eine zufällige Sprache und liest ihn vor (Google Cloud).",
   distance:
     "Die Spieler wählen zwei Orte, die Luftlinie wird berechnet (Google Maps).",
+  geo:
+    "Zeigt einen zufälligen Ort in Street View. Alle tippen auf der Karte der Fernbedienung, wer am nächsten dran ist, gewinnt.",
 };
 
 export function kindHasQuestions(kind: CategoryKind): boolean {
@@ -66,6 +70,13 @@ export const categoryConfigSchemas = {
     languages: z.array(languageSchema).max(100).default([]),
   }),
   distance: promptConfig,
+  geo: promptConfig.extend({
+    // The circle the places are drawn from. The default stays inside Berlin.
+    areaName: z.string().max(300).default("Berlin"),
+    lat: z.number().min(-85).max(85).default(52.5163),
+    lng: z.number().min(-180).max(180).default(13.3777),
+    radiusKm: z.number().min(0.5, "Mindestens 0,5 km").max(1000, "Höchstens 1000 km").default(10),
+  }),
 } satisfies Record<CategoryKind, z.ZodType>;
 
 export type CategoryConfigMap = {

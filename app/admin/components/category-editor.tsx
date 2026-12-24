@@ -14,6 +14,8 @@ import {
   kindHasQuestions,
   parseCategoryConfig,
 } from "@/lib/game-types";
+import { useGoogleMapsLoaded } from "@/app/components/providers/google-maps-provider";
+import { PlacesAutocomplete } from "@/app/components/ui/places-autocomplete";
 import { saveCategoryAction } from "../actions";
 import { ImageField } from "./image-field";
 import { ColorInput } from "./settings-form";
@@ -200,6 +202,10 @@ function KindSettings({
     );
   }
 
+  if (kind === "geo") {
+    return <GeoSettings config={config as CategoryConfigMap["geo"]} setConfig={setConfig} />;
+  }
+
   if (kind === "translate") {
     const c = config as CategoryConfigMap["translate"];
     const setLanguages = (languages: Language[]) => set("languages", languages);
@@ -280,6 +286,48 @@ function KindSettings({
   }
 
   return null;
+}
+
+function GeoSettings({
+  config,
+  setConfig,
+}: {
+  config: CategoryConfigMap["geo"];
+  setConfig: (updater: (prev: Record<string, unknown>) => Record<string, unknown>) => void;
+}) {
+  const isLoaded = useGoogleMapsLoaded();
+  const set = (patch: Partial<CategoryConfigMap["geo"]>) =>
+    setConfig((prev) => ({ ...prev, ...patch }));
+  return (
+    <Card>
+      <CardHeader className="font-semibold text-lg">Aufgabe</CardHeader>
+      {/* The list of places hangs below the search and must not be cut off. */}
+      <CardBody className="flex flex-col gap-4 overflow-visible">
+        <Input label="Frage" value={config.prompt} onValueChange={(prompt) => set({ prompt })} />
+        <p className="text-sm text-default-500">
+          Die Orte werden zufällig aus einem Kreis gewählt. Mitte: <b>{config.areaName}</b>
+        </p>
+        {isLoaded && (
+          <PlacesAutocomplete
+            label="Andere Mitte suchen"
+            value={config.areaName}
+            onPlaceSelect={({ name, lat, lng }) => set({ areaName: name, lat, lng })}
+          />
+        )}
+        <Input
+          type="number"
+          label="Radius in km"
+          className="max-w-xs"
+          min={0.5}
+          max={1000}
+          step="any"
+          value={String(config.radiusKm || "")}
+          onValueChange={(v) => set({ radiusKm: Number(v) })}
+          description="10 km um das Brandenburger Tor bleibt innerhalb von Berlin."
+        />
+      </CardBody>
+    </Card>
+  );
 }
 
 function QuestionsEditor({

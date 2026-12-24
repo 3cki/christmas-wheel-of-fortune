@@ -14,6 +14,7 @@ import type { LiveSnapshot } from "@/lib/live";
 import { type RoundView, useRound } from "@/app/hooks/use-round";
 import { useWakeLock } from "@/app/hooks/use-wake-lock";
 import { useGameSession } from "./game-context";
+import { GeoSummary } from "./geo-remote";
 import { LiveGameProvider, useLiveGame } from "./live-game";
 import { PlaceInputs, formatDistance } from "./place-inputs";
 import { RemoteControls } from "./remote-controls";
@@ -149,8 +150,9 @@ function RoundCard({ view }: { view: RoundView }) {
   const { round, category } = view;
 
   return (
+    // Relative for the map of a "geo" round, which covers the card.
     <div
-      className="on-color flex h-full flex-col overflow-hidden rounded-3xl border-4 border-white shadow-xl"
+      className="on-color relative flex h-full flex-col overflow-hidden rounded-3xl border-4 border-white shadow-xl"
       style={{ backgroundColor: cardColor(category.color) }}
     >
       <h1 className="shrink-0 px-4 pt-3 text-2xl font-extrabold">
@@ -256,6 +258,10 @@ function RoundSummary({ view }: { view: RoundView }) {
           )}
         </>
       );
+
+    case "geo":
+      // A new place starts over with the list of names.
+      return <GeoSummary key={round.geo.draw} view={view} />;
 
     default:
       return null;

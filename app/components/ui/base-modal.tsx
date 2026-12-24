@@ -25,6 +25,7 @@ interface BaseModalProps {
   footer?: ReactNode;
   headerProps?: HTMLAttributes<HTMLElement>;
   modalRef?: RefObject<HTMLElement | null>;
+  contentClassName?: string;
 }
 
 export function BaseModal({
@@ -39,6 +40,7 @@ export function BaseModal({
   footer,
   headerProps,
   modalRef,
+  contentClassName,
 }: BaseModalProps) {
   return (
     <Modal
@@ -52,7 +54,7 @@ export function BaseModal({
       ref={modalRef}
     >
       <ModalContent
-        className={clsx("rounded-[28px]", color && "on-color border-[6px] border-white")}
+        className={clsx("rounded-[28px]", color && "on-color border-[6px] border-white", contentClassName)}
         style={color ? { backgroundColor: cardColor(color) } : undefined}
       >
         {(onClose) => (

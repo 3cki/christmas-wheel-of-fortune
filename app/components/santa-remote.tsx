@@ -3,6 +3,7 @@
 import { Button } from "@heroui/react";
 import { ArrowUturnLeftIcon } from "@heroicons/react/24/solid";
 import { type SantaView, useSanta } from "@/app/hooks/use-santa";
+import { rankGuesses } from "@/lib/geo";
 import { winsLeft } from "@/lib/santa";
 import { PRESENT_COLOR, cardColor } from "@/lib/card-color";
 import { useLiveGame } from "./live-game";
@@ -50,7 +51,9 @@ export function SoleContender() {
 /** On the phone: hand over a delivery, pick the winner, go on. */
 export function SantaCard({ view: { step, present } }: { view: SantaView }) {
   const { nameOf, contenders, presents, isOpenRound } = useSanta();
-  const { send, pending } = useLiveGame();
+  const { state, send, pending } = useLiveGame();
+  // After a "geo" round the closest guess stands out. The host still decides.
+  const closestId = state.round && rankGuesses(state.round.geo).at(0)?.participantId;
   const isBusy = pending !== null;
   const presentId = present.id;
   const receiver = nameOf(step === "delivery" ? present.recipientId : present.receiverId);
@@ -82,7 +85,10 @@ export function SantaCard({ view: { step, present } }: { view: SantaView }) {
                 isDisabled={isBusy}
                 onPress={() => send({ type: "award", presentId, winnerId: p.id })}
               >
-                <span className="truncate">{p.name}</span>
+                <span className="truncate">
+                  {p.id === closestId && "📍 "}
+                  {p.name}
+                </span>
                 {!isOpenRound && (
                   <span className="shrink-0 text-base font-normal">
                     🎟️{winsLeft(presents, p.id)}
