@@ -48,32 +48,32 @@ export default function SessionEditor({
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/admin" className="text-default-500 hover:underline">
+        <Link href="/admin" className="text-white hover:underline">
           ← Sessions
         </Link>
-        <h1 className="text-2xl font-bold flex-1">{session.name}</h1>
+        <h1 className="text-3xl font-extrabold text-white flex-1">{session.name}</h1>
         {isActive ? (
-          <Chip color="success" variant="flat">
+          <Chip color="success">
             Aktive Session
           </Chip>
         ) : (
           <Button
-            variant="flat"
+            className="on-sky"
             isLoading={pending}
             onPress={() => startTransition(() => setActiveSessionAction(session.id))}
           >
             Als aktiv setzen
           </Button>
         )}
-        <Button as={Link} href={`/play/${session.id}`} color="primary">
+        <Button as={Link} href={`/play/${session.id}`} color="secondary">
           Spielen
         </Button>
-        <Button as={Link} href={`/remote/${session.id}`} variant="flat">
+        <Button as={Link} href={`/remote/${session.id}`} className="on-sky">
           Fernbedienung
         </Button>
       </div>
 
-      <Tabs aria-label="Session" variant="underlined" size="lg">
+      <Tabs aria-label="Session" color="primary" size="lg" classNames={{ tabList: "bg-white" }}>
         <Tab key="categories" title="Kategorien">
           <CategoriesTab session={session} questionCounts={questionCounts} />
         </Tab>
@@ -102,9 +102,8 @@ function CategoriesTab({
     <Card>
       <CardBody className="flex flex-col gap-3">
         <p className="text-sm text-default-500">
-          Aktive Kategorien erscheinen auf dem Rad, jede{" "}
-          {session.settings.sliceRepeat}× ({enabledCount * session.settings.sliceRepeat}{" "}
-          Felder). Die Reihenfolge hier ist die Reihenfolge auf dem Rad.
+          Aktive Kategorien ({enabledCount}) laufen im Rentierrennen mit, in dieser Reihenfolge
+          von oben nach unten.
         </p>
         {session.categories.map((c, index) => (
           <div
@@ -154,7 +153,7 @@ function CategoriesTab({
               isSelected={c.enabled}
               onValueChange={(v) => startTransition(() => setCategoryEnabledAction(c.id, v))}
             >
-              Auf dem Rad
+              Im Rennen
             </Switch>
             <Button
               as={Link}

@@ -7,7 +7,7 @@ import {
 } from "@/lib/santa";
 import { useLiveGame } from "@/app/components/live-game";
 
-/** A step of the present rounds that needs a card, rather than the wheel. */
+/** A step of the present rounds that needs a card, rather than the race. */
 export type SantaView =
   | { step: "delivery"; present: Present }
   | { step: "award"; present: Present }

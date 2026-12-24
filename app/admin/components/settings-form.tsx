@@ -63,28 +63,18 @@ export function SettingsForm({ session }: { session: GameSession }) {
             description="Leer lassen, um den Regel-Knopf auszublenden."
           />
 
-          <h2 className="font-semibold text-lg mt-2">Rad</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              type="number"
-              label="Drehdauer (Sekunden)"
-              min={1}
-              max={20}
-              step={0.5}
-              value={String(s.spinDurationMs / 1000)}
-              onValueChange={(v) => set("spinDurationMs", Math.round(Number(v) * 1000) || 0)}
-            />
-            <Input
-              type="number"
-              label="Felder pro Kategorie"
-              min={1}
-              max={6}
-              value={String(s.sliceRepeat)}
-              onValueChange={(v) => set("sliceRepeat", Math.round(Number(v)) || 0)}
-            />
-          </div>
+          <h2 className="font-semibold text-lg mt-2">Rentierrennen</h2>
+          <Input
+            type="number"
+            label="Dauer des Rennens (Sekunden)"
+            min={1}
+            max={20}
+            step={0.5}
+            value={String(s.spinDurationMs / 1000)}
+            onValueChange={(v) => set("spinDurationMs", Math.round(Number(v) * 1000) || 0)}
+          />
           <ImageField
-            label="Bild in der Radmitte"
+            label="Bild auf dem Startknopf"
             value={s.spinImageUrl}
             onChange={(v) => set("spinImageUrl", v)}
           />
@@ -92,12 +82,12 @@ export function SettingsForm({ session }: { session: GameSession }) {
           <h2 className="font-semibold text-lg mt-2">Aussehen</h2>
           <div className="flex flex-wrap gap-6 items-center">
             <ColorInput
-              label="Hintergrund oben"
+              label="Himmel oben"
               value={s.backgroundFrom}
               onChange={(v) => set("backgroundFrom", v)}
             />
             <ColorInput
-              label="Hintergrund unten"
+              label="Himmel unten"
               value={s.backgroundTo}
               onChange={(v) => set("backgroundTo", v)}
             />

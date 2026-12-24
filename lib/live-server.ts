@@ -98,8 +98,8 @@ function updateRound(
 }
 
 /**
- * Changes the present rounds, and the gift counts with them. While the wheel or
- * a challenge is running only `duringRound` changes are let through.
+ * Changes the present rounds, and the gift counts with them. While a race or a
+ * challenge is running only `duringRound` changes are let through.
  */
 async function updateSanta(
   sessionId: string,
@@ -166,8 +166,6 @@ function startRound(session: GameSession, next: NextSpin): LiveRound | null {
   return {
     id: crypto.randomUUID(),
     categoryId: randomOf(candidates).id,
-    // 60 divides evenly by every allowed sliceRepeat (1 to 6).
-    pick: Math.floor(Math.random() * 60),
     startedAt: Date.now(),
     spinMs: session.settings.spinDurationMs,
     open: true,

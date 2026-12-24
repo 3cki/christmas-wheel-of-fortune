@@ -46,6 +46,7 @@ export default function QuestionModal() {
         if (!open) send({ type: "close", roundId: round.id });
       }}
       title={category.label}
+      color={category.color}
       size="3xl"
       modalRef={targetRef}
       headerProps={moveProps}

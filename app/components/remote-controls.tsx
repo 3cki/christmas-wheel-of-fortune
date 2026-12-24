@@ -11,7 +11,7 @@ import { useGameSession } from "./game-context";
 import { useLiveGame } from "./live-game";
 
 /**
- * The game half of the remote, with buttons above the wheel to steer the next
+ * The game half of the remote, with buttons above the round to steer the next
  * spin and to change the settings. Their panels stay in this half instead of
  * opening a modal, which would sit across the hinge of a foldable phone.
  */
@@ -29,7 +29,7 @@ export function RemoteControls({ children }: { children: React.ReactNode }) {
     <div className="flex h-full flex-col gap-2">
       <div className="flex shrink-0 items-center gap-2">
         <Button
-          className="h-12 min-w-0 flex-1 justify-start bg-white/90 text-base font-semibold"
+          className="h-12 min-w-0 flex-1 justify-start on-sky text-base font-semibold"
           startContent={<AdjustmentsHorizontalIcon className="h-6 w-6 shrink-0" />}
           isDisabled={isSpinning}
           onPress={() => setPanel("next")}
@@ -40,7 +40,7 @@ export function RemoteControls({ children }: { children: React.ReactNode }) {
         </Button>
         <Button
           isIconOnly
-          className="h-12 w-12 bg-white/90"
+          className="h-12 w-12 on-sky"
           aria-label="Einstellungen"
           onPress={() => setPanel("settings")}
         >
@@ -74,8 +74,8 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200 px-4 py-2">
+    <div className="flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-xl">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-default-200 px-4 py-2">
         <h2 className="text-xl font-bold">{title}</h2>
         <Button color="primary" className="h-11 text-base font-semibold" onPress={onClose}>
           Fertig
@@ -118,7 +118,7 @@ function NextSpinPanel({ onClose }: { onClose: () => void }) {
         {enabled.map((c) => (
           <li
             key={c.id}
-            className="flex flex-wrap items-center gap-2 border-b border-gray-100 px-4 py-2"
+            className="flex flex-wrap items-center gap-2 border-b border-default-100 px-4 py-2"
           >
             <span
               aria-hidden
@@ -144,7 +144,7 @@ function NextSpinPanel({ onClose }: { onClose: () => void }) {
                 variant={isExcluded(c.id) ? "solid" : "flat"}
                 aria-pressed={isExcluded(c.id)}
                 aria-label={`${c.label} auslassen`}
-                // One category has to stay on the wheel.
+                // One category has to stay in the race.
                 isDisabled={pending !== null || (included.length === 1 && !isExcluded(c.id))}
                 onPress={() => toggleExclude(c.id)}
               >
@@ -176,7 +176,7 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
   return (
     <Panel title="Einstellungen" onClose={onClose}>
       <div className="flex flex-col gap-3 p-4">
-        <h3 className="text-lg font-semibold">Kategorien auf dem Rad</h3>
+        <h3 className="text-lg font-semibold">Kategorien im Rennen</h3>
         {session.categories.map((c) => (
           <Switch
             key={c.id}

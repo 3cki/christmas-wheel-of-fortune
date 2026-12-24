@@ -29,12 +29,12 @@ export function PresentsPanel() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <CheckInForm />
-      <ul className="min-h-0 flex-1 overflow-y-auto border-t border-gray-200">
+      <ul className="min-h-0 flex-1 overflow-y-auto border-t border-default-200">
         {sorted.length === 0 && (
           <li className="p-4 text-center text-lg text-default-500">Noch keine Geschenke</li>
         )}
         {sorted.map((p) => (
-          <li key={p.id} className="flex items-center gap-3 border-b border-gray-100 px-4 py-1.5">
+          <li key={p.id} className="flex items-center gap-3 border-b border-default-100 px-4 py-1.5">
             <span className="w-9 shrink-0 text-xl font-bold">{p.number}</span>
             <span className="min-w-0 flex-1 text-base leading-tight">
               <span className="block truncate">
@@ -67,11 +67,11 @@ export function PresentsPanel() {
         ))}
       </ul>
       {presents.length > 0 && (
-        <div className="flex shrink-0 gap-2 border-t border-gray-200 p-2">
+        <div className="flex shrink-0 gap-2 border-t border-default-200 p-2">
           {!isRunning && (
             <Button
               color="success"
-              className="h-12 flex-1 text-base font-semibold text-white"
+              className="h-12 flex-1 text-base font-semibold"
               isDisabled={isBusy}
               onPress={() => send({ type: "startPresents" })}
             >

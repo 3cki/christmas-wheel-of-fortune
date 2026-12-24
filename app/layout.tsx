@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { Inter } from "next/font/google";
+import { Grandstander } from "next/font/google";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   title: "Dreh am Rad",
-  description: "Crazy Christmas Wheel",
+  description: "Weihnachtliches Partyspiel mit Rentierrennen",
   // app/favicon.ico is linked by Next itself. These live in /img because
   // proxy.ts only serves that folder without a login.
   icons: {
@@ -14,7 +14,9 @@ export const metadata: Metadata = {
   },
 };
 
-const inter = Inter({ subsets: ["latin"] });
+export const viewport: Viewport = { themeColor: "#3b2a63" };
+
+const grandstander = Grandstander({ subsets: ["latin"], variable: "--font-grandstander" });
 
 export default function RootLayout({
   children,
@@ -22,8 +24,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="de">
-      <body className={inter.className}>
+    <html lang="de" className={grandstander.variable}>
+      <body className="font-sans text-foreground">
         <Providers>{children}</Providers>
       </body>
     </html>

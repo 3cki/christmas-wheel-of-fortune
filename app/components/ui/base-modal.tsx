@@ -8,12 +8,16 @@ import {
   ModalFooter,
   Button,
 } from "@heroui/react";
+import clsx from "clsx";
+import { cardColor } from "@/lib/card-color";
 import { ReactNode, RefObject, HTMLAttributes } from "react";
 
 interface BaseModalProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   title: string;
+  /** Fills the dialog, for example with the colour of a category. */
+  color?: string;
   size?: "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl" | "full";
   isDismissable?: boolean;
   hideCloseButton?: boolean;
@@ -27,6 +31,7 @@ export function BaseModal({
   isOpen,
   onOpenChange,
   title,
+  color,
   size = "3xl",
   isDismissable = false,
   hideCloseButton = false,
@@ -46,11 +51,14 @@ export function BaseModal({
       backdrop="opaque"
       ref={modalRef}
     >
-      <ModalContent className="border border-dotted border-red-400 border-8 rounded-xl">
+      <ModalContent
+        className={clsx("rounded-[28px]", color && "on-color border-[6px] border-white")}
+        style={color ? { backgroundColor: cardColor(color) } : undefined}
+      >
         {(onClose) => (
           <>
             <ModalHeader
-              className="flex flex-col gap-1 text-2xl"
+              className={clsx("flex flex-col gap-1", color ? "text-5xl font-extrabold" : "text-3xl font-bold")}
               {...headerProps}
             >
               {title}

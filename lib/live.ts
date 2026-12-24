@@ -24,11 +24,9 @@ export type LivePlace = z.infer<typeof placeSchema>;
 const roundSchema = z.object({
   id: z.string(),
   categoryId: z.string(),
-  /** Which of the category's slices the wheel stops on (modulo their number). */
-  pick: z.number().int(),
   startedAt: z.number(),
   spinMs: z.number(),
-  /** False once the round is finished; the wheel still shows its result. */
+  /** False once the round is finished; the track still shows its result. */
   open: z.boolean(),
   step: z.enum(["intro", "challenge"]),
   showAnswer: z.boolean(),
@@ -69,7 +67,7 @@ export function parseLiveState(raw: unknown): LiveState {
 
 /**
  * The categories the next spin can land on. A choice that no longer fits, say
- * because its category was taken off the wheel, is ignored.
+ * because its category was taken out of the race, is ignored.
  */
 export function spinCandidates(categories: GameCategory[], next: NextSpin): GameCategory[] {
   const enabled = categories.filter((c) => c.enabled);

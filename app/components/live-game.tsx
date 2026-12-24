@@ -19,7 +19,7 @@ const POLL_MS = 500;
 const REPLAY_GRACE_MS = 3000;
 
 interface LiveGame extends LiveSnapshot {
-  /** True while the wheel turns on this screen. */
+  /** True while the reindeer run on this screen. */
   isSpinning: boolean;
   /** The round command being sent, to show a spinner on its button. */
   pending: LiveCommand["type"] | null;
@@ -126,7 +126,7 @@ export function LiveGameProvider({
   );
 
   // The session was edited since this page loaded: fetch its new content. Not
-  // while the wheel turns, which would swap its slices, unless it lacks the
+  // during a race, which would swap the reindeer, unless it lacks the
   // category it has to stop on.
   const { round } = snapshot.state;
   const { sessionUpdatedAt } = snapshot;
