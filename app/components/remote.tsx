@@ -16,6 +16,7 @@ import { useWakeLock } from "@/app/hooks/use-wake-lock";
 import { useGameSession } from "./game-context";
 import { LiveGameProvider, useLiveGame } from "./live-game";
 import { PlaceInputs, formatDistance } from "./place-inputs";
+import { RemoteControls } from "./remote-controls";
 import { RoundActions } from "./round-actions";
 
 /** The TV learns of a spin up to one poll later, so wait that long for it. */
@@ -46,7 +47,9 @@ export default function Remote({
       >
         <main className="grid h-full portrait:grid-rows-2 landscape:grid-cols-2">
           <section className="min-h-0 min-w-0 p-3" aria-label="Spiel">
-            <RoundPanel />
+            <RemoteControls>
+              <RoundPanel />
+            </RemoteControls>
           </section>
           <section className="min-h-0 min-w-0 p-3" aria-label="Teilnehmer">
             <ParticipantsPanel />

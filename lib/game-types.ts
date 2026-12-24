@@ -129,6 +129,8 @@ export interface GameParticipant {
 export interface GameSession {
   id: string;
   name: string;
+  /** Changes with every edit of the settings, categories or questions. */
+  updatedAt: string;
   settings: SessionSettings;
   categories: GameCategory[];
   questions: GameQuestion[];

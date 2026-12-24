@@ -107,6 +107,7 @@ export async function loadSession(id: string): Promise<GameSession | null> {
   return {
     id: session.id,
     name: session.name,
+    updatedAt: session.updatedAt.toISOString(),
     settings: parseSessionSettings(session.settings),
     categories: cats.map((c) => ({
       id: c.id,

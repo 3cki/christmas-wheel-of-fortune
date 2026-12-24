@@ -16,7 +16,7 @@ import {
 } from "@/lib/game-types";
 import { saveCategoryAction } from "../actions";
 import { ImageField } from "./image-field";
-import { ColorInput } from "./session-editor";
+import { ColorInput } from "./settings-form";
 
 type EditableQuestion = Omit<GameQuestion, "id" | "categoryId"> & {
   id?: string;

@@ -35,6 +35,14 @@ function firstError(error: z.ZodError): string {
   return where ? `${where}: ${issue.message}` : issue.message;
 }
 
+/** Tells the open game screens to load the session's new content. */
+async function touchSession(sessionId: string) {
+  await getDb()
+    .update(sessions)
+    .set({ updatedAt: new Date() })
+    .where(eq(sessions.id, sessionId));
+}
+
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
 // ---------- Sessions ----------
@@ -124,22 +132,29 @@ export async function addCategoryAction(sessionId: string, kind: CategoryKind) {
       config: defaults.config,
     })
     .returning({ id: categories.id });
+  await touchSession(sid);
   refresh();
   redirect(`/admin/sessions/${sid}/categories/${row.id}`);
 }
 
 export async function deleteCategoryAction(id: string): Promise<void> {
   await requireAdmin();
-  await getDb().delete(categories).where(eq(categories.id, uuid.parse(id)));
+  const [row] = await getDb()
+    .delete(categories)
+    .where(eq(categories.id, uuid.parse(id)))
+    .returning({ sessionId: categories.sessionId });
+  if (row) await touchSession(row.sessionId);
   refresh();
 }
 
 export async function setCategoryEnabledAction(id: string, enabled: boolean) {
   await requireAdmin();
-  await getDb()
+  const [row] = await getDb()
     .update(categories)
     .set({ enabled: Boolean(enabled) })
-    .where(eq(categories.id, uuid.parse(id)));
+    .where(eq(categories.id, uuid.parse(id)))
+    .returning({ sessionId: categories.sessionId });
+  if (row) await touchSession(row.sessionId);
   refresh();
 }
 
@@ -166,6 +181,7 @@ export async function moveCategoryAction(id: string, direction: -1 | 1) {
       await tx.update(categories).set({ position }).where(eq(categories.id, cid));
     }
   });
+  await touchSession(current.sessionId);
   refresh();
 }
 
@@ -258,6 +274,7 @@ export async function saveCategoryAction(
     return ids;
   });
 
+  await touchSession(current.sessionId);
   refresh();
   return { ok: true, questionIds };
 }
