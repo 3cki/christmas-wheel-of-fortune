@@ -18,6 +18,7 @@ import Table from "./table";
 import Wheel from "./Wheel";
 import QuestionModal from "./question-modal";
 import InfoModal from "./info-modal";
+import { SantaBanner, SantaModal } from "./santa-screen";
 import SnowAnimation from "./snow-animation";
 
 /** The big screen: shows the running game and can control it too. */
@@ -42,6 +43,7 @@ export default function Game({
         }}
       >
         <header className="w-full flex items-center justify-end gap-4 p-4">
+          <SantaBanner />
           <Button
             as={Link}
             href={`/admin/sessions/${session.id}`}
@@ -81,6 +83,7 @@ export default function Game({
         <footer />
 
         <QuestionModal />
+        <SantaModal />
       </div>
       {settings.snow && <SnowAnimation />}
     </LiveGameProvider>
