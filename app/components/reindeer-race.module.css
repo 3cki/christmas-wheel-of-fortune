@@ -6,6 +6,17 @@
   grid-auto-rows: minmax(0, 1fr);
 }
 
+/* Fills a box on the phone instead. */
+.track.compact {
+  inset: 0;
+  --label: 3.6cqw;
+  --label-width: 45cqw;
+}
+
+.compact .line + .lane {
+  border-top: 0;
+}
+
 .lane {
   border-top: 3px dashed #b9b4e6;
   container-type: size;
@@ -40,13 +51,13 @@
 }
 
 .sled {
-  max-width: 34vw;
+  max-width: var(--label-width, 34cqw);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: #fff;
   font-weight: 800;
-  font-size: clamp(12px, min(2vw, 34cqh), 40px);
+  font-size: clamp(12px, min(var(--label, 2cqw), 34cqh), 40px);
   line-height: 1.15;
   padding: 0.35em 0.7em;
   border-radius: 10px 10px 18px 10px;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button, Input } from "@heroui/react";
 import {
   MinusIcon,
@@ -23,6 +23,7 @@ import { RoundActions } from "./round-actions";
 import { cardColor } from "@/lib/card-color";
 import { Backdrop } from "./backdrop";
 import { Reindeer } from "./reindeer";
+import { RaceTrack } from "./reindeer-race";
 import { useSanta } from "@/app/hooks/use-santa";
 import { PresentsPanel } from "./presents-panel";
 import { SantaCard, SoleContender, UndoButton } from "./santa-remote";
@@ -30,6 +31,8 @@ import { isInvolved } from "@/lib/santa";
 
 /** The TV learns of a spin up to one poll later, so wait that long for it. */
 const SPIN_DELAY_MS = 800;
+/** The same for the start of the race, so the phone doesn't finish first. */
+const RACE_DELAY_MS = 500;
 
 /**
  * Remote control for a phone. Two equal halves along the long side of the
@@ -99,16 +102,31 @@ function RoundPanel() {
   const view = useRound();
   const santa = useSanta();
   if (view) return <RoundCard view={view} />;
-  if (santa.view && !isSpinning) return <SantaCard view={santa.view} />;
-  return <SpinPanel isSpinning={isSpinning} />;
+  if (isSpinning) return <RacePanel />;
+  if (santa.view) return <SantaCard view={santa.view} />;
+  return <SpinPanel />;
 }
 
-function SpinPanel({ isSpinning }: { isSpinning: boolean }) {
+/** The race from the TV, small. */
+function RacePanel() {
+  const { categories } = useGameSession();
+  const enabled = useMemo(() => categories.filter((c) => c.enabled), [categories]);
+  return (
+    <div className="relative h-full overflow-hidden rounded-3xl bg-primary-50 shadow-xl">
+      <p role="status" className="sr-only">
+        Das Rennen läuft...
+      </p>
+      <RaceTrack categories={enabled} isCompact startDelayMs={RACE_DELAY_MS} />
+    </div>
+  );
+}
+
+function SpinPanel() {
   const { categories, settings } = useGameSession();
   const { state, pending, send } = useLiveGame();
   const hasCategories = categories.some((c) => c.enabled);
   // An open round without a card yet: its category is still being loaded.
-  const isWaiting = isSpinning || pending === "spin" || state.round?.open === true;
+  const isWaiting = pending === "spin" || state.round?.open === true;
   const { current, nameOf } = useSanta();
 
   return (
