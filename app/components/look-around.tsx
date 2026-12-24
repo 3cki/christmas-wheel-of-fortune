@@ -40,7 +40,7 @@ export default function LookAround({ sessionId }: { sessionId: string }) {
   }, [sessionId]);
 
   return (
-    <main className="flex h-dvh flex-col gap-2 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))]">
+    <main className="flex h-dvh flex-col gap-2 pt-[max(0.75rem,var(--safe-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))]">
       {spot && isLoaded ? (
         <>
           <h1 className="text-center text-xl font-bold text-white">Wo ist das? Sieh dich um!</h1>
