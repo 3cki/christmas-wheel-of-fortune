@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { BERLIN_PLACES } from "./berlin-places";
 import { DEFAULT_WORDS } from "./draw";
+import { WORLD_PLACES } from "./world-places";
 
 // Shared between server and client: what a session, its categories and its
 // questions look like once loaded from the database.
@@ -40,7 +41,7 @@ export const CATEGORY_KIND_HELP: Record<CategoryKind, string> = {
   translate:
     "Übersetzt einen Satz in eine zufällige Sprache und liest ihn vor (Google Cloud).",
   distance:
-    "Die Spieler wählen zwei Orte, die Luftlinie wird berechnet (Google Maps).",
+    "Zwei Orte, eingegeben (Google Maps) oder zufällig aus deiner Liste, die Luftlinie wird berechnet.",
   geo:
     "Zeigt einen Ort in Street View: einen bekannten, einen zufälligen oder einen eigenen. Alle tippen auf der Karte der Fernbedienung, wer am nächsten dran ist, gewinnt.",
   draw:
@@ -57,6 +58,16 @@ export const languageSchema = z.object({
   ttsCode: z.string().trim().min(2).max(20),
 });
 export type Language = z.infer<typeof languageSchema>;
+
+const placesConfig = z
+  .array(
+    z.object({
+      name: z.string().trim().min(1).max(300),
+      lat: z.number().min(-90).max(90),
+      lng: z.number().min(-180).max(180),
+    })
+  )
+  .max(300);
 
 const promptConfig = z.object({
   prompt: z.string().max(300).default(""),
@@ -75,21 +86,15 @@ export const categoryConfigSchemas = {
     sourceLanguage: z.string().max(10).default("de"),
     languages: z.array(languageSchema).max(100).default([]),
   }),
-  distance: promptConfig,
+  distance: promptConfig.extend({
+    /** What the random places are drawn from. */
+    places: placesConfig.default(WORLD_PLACES),
+  }),
   geo: promptConfig.extend({
     /** What comes when nobody chooses on the remote. */
     source: z.enum(["popular", "random"]).default("popular"),
     /** The list for "popular". */
-    places: z
-      .array(
-        z.object({
-          name: z.string().trim().min(1).max(300),
-          lat: z.number().min(-90).max(90),
-          lng: z.number().min(-180).max(180),
-        })
-      )
-      .max(300)
-      .default(BERLIN_PLACES),
+    places: placesConfig.default(BERLIN_PLACES),
     // The circle for "random". The default stays inside Berlin.
     areaName: z.string().max(300).default("Berlin"),
     lat: z.number().min(-85).max(85).default(52.5163),

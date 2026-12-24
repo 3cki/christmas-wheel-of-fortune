@@ -63,7 +63,7 @@ Each category has a type, which decides how its challenge runs. Everything else 
 | **Foto raten** | Shows a random photo from your list; reveal text and/or a link. | Sehenswürdigkeiten |
 | **Frage & Antwort** | Shows a random question from your list; reveal the answer. | Quiz |
 | **Sprache raten** | Translates your sentence into one of your languages and reads it aloud. Needs Google Cloud. | Sprache Raten |
-| **Entfernung raten** | Players pick two places, the app calculates the straight-line distance. Needs Google Maps. | Entfernung Raten |
+| **Entfernung raten** | Two places, typed in by the players or drawn at random (🎲) from your list; the app calculates the straight-line distance. Typing needs Google Maps, random places don't. | Entfernung Raten |
 | **Ort raten** | Like GeoGuessr: the TV drops you at a Street View spot: a well-known place from your list, anywhere in an area you choose, or a place typed in on the phone. The phone goes around, everyone sets a pin on its map, and the closest one wins. Needs Google Maps. | Wo in Berlin? |
 | **Malen & raten** | Draws a word from your list and shows it only on the phone. Whoever draws does so with a finger on the phone, and the picture appears live on the TV. | Montagsmaler |
 

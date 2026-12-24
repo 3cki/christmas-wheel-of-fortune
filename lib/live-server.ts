@@ -225,6 +225,26 @@ function pickWord(category: GameCategory, used: string[], current: string): stri
   return randomOf(fresh.length ? fresh : others.length ? others : words);
 }
 
+/** A random place from the list, without repeats until it runs out. */
+function pickPlace(
+  category: GameCategory,
+  places: LivePlace[],
+  used: string[],
+  current: (LivePlace | null)[]
+): LivePlace {
+  const others = places.filter((p) => !current.some((c) => c?.name === p.name));
+  const fresh = others.filter((p) => !used.includes(placeId(category, p)));
+  return randomOf(fresh.length ? fresh : others.length ? others : places);
+}
+
+/** Adds what was drawn. Once the whole pool is used up, it starts over. */
+function markUsed(used: string[], pool: string[], id: string | null): string[] {
+  const own = new Set(pool);
+  if (!id || !own.has(id)) return used;
+  const exhausted = pool.every((id) => used.includes(id));
+  return [...(exhausted ? used.filter((id) => !own.has(id)) : used), id];
+}
+
 /** Where a "geo" round goes, or null for anywhere in the category's area. */
 function pickTarget(
   category: GameCategory,
@@ -235,9 +255,7 @@ function pickTarget(
   if (choice?.source === "own") return choice.place;
   const { source, places } = parseCategoryConfig("geo", category.config);
   if ((choice?.source ?? source) === "random" || places.length === 0) return null;
-  const others = places.filter((p) => p.name !== current?.name);
-  const fresh = others.filter((p) => !used.includes(placeId(category, p)));
-  return randomOf(fresh.length ? fresh : others.length ? others : places);
+  return pickPlace(category, places, used, [current]);
 }
 
 /** What a round drew, and the pool it came from, to avoid repeats. */
@@ -338,16 +356,19 @@ async function drawChallenge(
     },
     (current, round) => {
       const { pool, id } = drawnFrom(session, category, round);
-      const own = new Set(pool);
-      if (!id || !own.has(id)) return current.usedQuestionIds;
-      // Pool used up: start this category over.
-      const exhausted = [...own].every((id) => current.usedQuestionIds.includes(id));
-      const used = exhausted
-        ? current.usedQuestionIds.filter((id) => !own.has(id))
-        : current.usedQuestionIds;
-      return [...used, id];
+      return markUsed(current.usedQuestionIds, pool, id);
     }
   );
+}
+
+/** New places in a "distance" round hide the solution again. */
+function withPlaces(places: LiveRound["places"]) {
+  const [from, to] = places;
+  return {
+    places,
+    distance: from && to ? distanceInMeters(from, to) : null,
+    showAnswer: false,
+  };
 }
 
 function setPlace(
@@ -357,12 +378,34 @@ function setPlace(
   return updateRound(sessionId, command.roundId, (round) => {
     const places: LiveRound["places"] = [...round.places];
     places[command.slot] = command.place;
-    const [from, to] = places;
-    return {
-      places,
-      distance: from && to ? distanceInMeters(from, to) : null,
-      showAnswer: false,
-    };
+    return withPlaces(places);
+  });
+}
+
+/** Draws places for a "distance" round; a place typed in for the other slot stays. */
+async function setRandomPlaces(
+  sessionId: string,
+  { roundId, slots }: Extract<LiveCommand, { type: "randomPlaces" }>
+): Promise<void> {
+  const session = await loadSession(sessionId);
+  if (!session) return;
+  return updateState(sessionId, (state) => {
+    const { round } = state;
+    if (!round?.open || round.id !== roundId || round.step !== "challenge") return null;
+    const category = session.categories.find((c) => c.id === round.categoryId);
+    if (category?.kind !== "distance") return null;
+    const { places: list } = parseCategoryConfig("distance", category.config);
+    if (list.length === 0) return null;
+
+    const pool = list.map((p) => placeId(category, p));
+    const places: LiveRound["places"] = [...round.places];
+    let used = state.usedQuestionIds;
+    for (const slot of slots) {
+      const place = pickPlace(category, list, used, places);
+      places[slot] = place;
+      used = markUsed(used, pool, placeId(category, place));
+    }
+    return { ...state, round: { ...round, ...withPlaces(places) }, usedQuestionIds: used };
   });
 }
 
@@ -436,6 +479,8 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
       );
     case "place":
       return setPlace(sessionId, command);
+    case "randomPlaces":
+      return setRandomPlaces(sessionId, command);
     case "spot":
       return setSpot(sessionId, command);
     case "guess":
