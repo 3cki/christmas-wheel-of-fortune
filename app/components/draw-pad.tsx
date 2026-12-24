@@ -7,6 +7,7 @@ import {
   MAX_POINTS,
   MAX_STROKES,
   PENS,
+  SHEET,
   type Sheet,
   type Stroke,
   firstChange,
@@ -35,7 +36,7 @@ const TOOL = "flex h-11 min-w-0 items-center justify-center rounded-xl";
 export function DrawPad({ view }: { view: RoundView }) {
   const { round, category } = view;
   const { send } = useLiveGame();
-  const [sheet, setSheet] = useState(round.drawing.sheet);
+  const [sheet, setSheet] = useState(round.drawing.sheet ?? { width: SHEET, height: SHEET });
   const [pen, setPen] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   /** The space for the sheet. */
@@ -43,6 +44,8 @@ export function DrawPad({ view }: { view: RoundView }) {
   const strokes = useRef<Stroke[]>([]);
   /** What the server has. */
   const known = useRef<Stroke[]>([]);
+  /** The shape the server has from this phone. */
+  const knownSheet = useRef<Sheet | null>(null);
   /** Until this phone draws, it shows what another one drew. */
   const isMine = useRef(false);
   const nextId = useRef(1);
@@ -85,7 +88,7 @@ export function DrawPad({ view }: { view: RoundView }) {
   const [hasDrawn, setHasDrawn] = useState(false);
   if (seen !== serverSheet) {
     setSeen(serverSheet);
-    if (!hasDrawn && serverStrokes.length > 0) setSheet(serverSheet);
+    if (!hasDrawn && serverSheet && serverStrokes.length > 0) setSheet(serverSheet);
   }
 
   useEffect(() => {
@@ -99,8 +102,11 @@ export function DrawPad({ view }: { view: RoundView }) {
   useEffect(() => {
     let isSending = false;
     const timer = setInterval(async () => {
-      if (isSending || !isMine.current) return;
-      const at = firstChange(known.current, strokes.current);
+      if (isSending) return;
+      // An empty sheet is sent for its shape, so the TV has it from the start.
+      const isNewShape = strokes.current.length === 0 && knownSheet.current !== sheet;
+      if (!isMine.current && !isNewShape) return;
+      const at = firstChange(known.current, strokes.current) ?? (isNewShape ? 0 : null);
       if (at === null) return;
       isSending = true;
       const next = await send({
@@ -114,6 +120,7 @@ export function DrawPad({ view }: { view: RoundView }) {
       const answer = next?.state.round;
       if (answer?.id === roundId && answer.drawing.draw === draw) {
         known.current = answer.drawing.strokes;
+        knownSheet.current = sheet;
       }
       isSending = false;
     }, SEND_MS);

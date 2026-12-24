@@ -326,6 +326,8 @@ async function drawChallenge(
             ...base,
             drawing: {
               ...NO_DRAWING,
+              // The same phone is likely to go on.
+              sheet: round.drawing.sheet,
               draw: round.drawing.draw + 1,
               word: pickWord(category, current.usedQuestionIds, round.drawing.word),
             },
