@@ -19,7 +19,7 @@ const POLL_MS = 500;
 const REPLAY_GRACE_MS = 3000;
 
 interface LiveGame extends LiveSnapshot {
-  /** True while the wheel turns on this screen. */
+  /** True while the tree's light is hopping on this screen. */
   isSpinning: boolean;
   /** The round command being sent, to show a spinner on its button. */
   pending: LiveCommand["type"] | null;

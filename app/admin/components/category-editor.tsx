@@ -110,7 +110,7 @@ export default function CategoryEditor({
         <CardBody className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-4 items-center">
             <Input
-              label="Name auf dem Rad"
+              label="Name auf der Kugel"
               className="max-w-sm"
               value={label}
               onValueChange={setLabel}
@@ -118,7 +118,7 @@ export default function CategoryEditor({
             />
             <ColorInput label="Farbe" value={color} onChange={setColor} />
             <Switch isSelected={enabled} onValueChange={setEnabled}>
-              Auf dem Rad
+              Am Baum
             </Switch>
           </div>
           <Textarea

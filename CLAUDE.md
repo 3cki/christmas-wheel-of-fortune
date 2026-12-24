@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-"Dreh am Rad": a German-language Christmas party game. Players spin a wheel, the wheel lands on a mini-game category, and a modal runs that challenge. A side table tracks participants and the gifts they've won. All UI text is German.
+"Dreh am Rad": a German-language Christmas party game. A light hops around the baubles of a Christmas tree and stops on a mini-game category (it used to be a wheel of fortune, hence `spin` and the old names), and a modal runs that challenge. A side table tracks participants and the gifts they've won. All UI text is German.
 
 Nothing about the game content is hardcoded: sessions, categories, questions, participants and per-session settings live in Postgres and are edited in the admin dashboard (`/admin`). Only the category *types* (how a challenge runs) are code.
 
@@ -46,7 +46,7 @@ Next.js 16 App Router (Turbopack) with React 19. UI is HeroUI v2 (the renamed Ne
 
 **Live state:** the running game belongs to the server, so the TV and the phone stay in step and either can control it. `lib/live.ts` has the state (`LiveState`, one `round` from spin to "Fertig"), the snapshot and the zod command schema; `lib/live-server.ts` runs commands (row lock per session, Google calls outside the lock, commands for an old round are ignored). `/api/live/[id]`: GET returns the snapshot, POST runs a command and returns the new snapshot. `LiveGameProvider` (`app/components/live-game.tsx`) polls every 500 ms (Vercel functions share no memory, so there is no push) and provides `useLiveGame()` with `send(command)`. Always read stored state through `parseLiveState`; give new fields a default, or a running round is dropped on deploy.
 
-**Game flow:** `spin` picks a category and a `pick` number on the server. `useWheelAngle` turns the wheel to that slice via CSS transition (`buildWheelSlices`: enabled categories × `sliceRepeat`), and `isSpinning` runs on each screen's own timer; the remote waits 800 ms longer so it doesn't spoil the result. After that `useRound()` returns the open round, shown by `QuestionModal` on the TV and `RoundCard` on the remote. Both use `RoundActions` for the buttons. A round has an `intro` and a `challenge` step, branching on `category.kind`:
+**Game flow:** `spin` picks a category on the server. `ChristmasTree` hangs one bauble per enabled category (`lib/tree-layout.ts` places them and fits the labels for any number), `useTreeLight` hops the light around within `spinMs` and rests on the result for the last second, and `isSpinning` runs on each screen's own timer; the remote waits 800 ms longer so it doesn't spoil the result. After that `useRound()` returns the open round, shown by `QuestionModal` on the TV and `RoundCard` on the remote. Both use `RoundActions` for the buttons. A round has an `intro` and a `challenge` step, branching on `category.kind`:
 - `instruction`, and `photo`/`question` with no entries: description only.
 - `letter`: random letter from `config.letters`.
 - `photo` / `question`: a question by id, without repeats until exhausted (`usedQuestionIds`).
@@ -59,6 +59,6 @@ Remote layout: two equal halves along the long side of the screen, so nothing cr
 
 Adding a category kind: `CATEGORY_KINDS`, labels/help and a config schema in `lib/game-types.ts`, defaults in `newCategoryDefaults` (`lib/seed.ts`), an editor block in `app/admin/components/category-editor.tsx`, a case in `drawChallenge` (`lib/live-server.ts`), and one each in `question-modal.tsx`, `remote.tsx` and the labels in `round-actions.tsx`.
 
-Adjust state during render (as `useWheelAngle` does), not in an effect: the React Compiler lint rules in `eslint-config-next` reject `setState` inside effects. HeroUI inputs validate natively by default; use `validationBehavior="aria"` with `isInvalid`, or the browser blocks the next form submit.
+Adjust state during render (as `useTreeLight` derives its result), not in an effect: the React Compiler lint rules in `eslint-config-next` reject `setState` inside effects. HeroUI inputs validate natively by default; use `validationBehavior="aria"` with `isInvalid`, or the browser blocks the next form submit.
 
 The `@/` path alias maps to the repo root.

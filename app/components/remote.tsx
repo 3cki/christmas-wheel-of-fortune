@@ -89,7 +89,7 @@ function SpinPanel({ isSpinning }: { isSpinning: boolean }) {
     <div className="flex h-full flex-col items-center justify-center gap-4">
       <button
         type="button"
-        aria-label="Rad drehen"
+        aria-label="Kategorie auslosen"
         disabled={isWaiting || !hasCategories}
         onClick={() => send({ type: "spin" })}
         className="flex aspect-square h-[70%] max-h-72 items-center justify-center rounded-full border-8 border-amber-300 bg-white p-6 text-8xl shadow-2xl transition-transform active:scale-95 disabled:opacity-60"
@@ -100,10 +100,10 @@ function SpinPanel({ isSpinning }: { isSpinning: boolean }) {
             alt=""
             draggable={false}
             src={settings.spinImageUrl}
-            className={`h-full w-full object-contain ${isWaiting ? "animate-spin" : ""}`}
+            className={`h-full w-full object-contain ${isWaiting ? "animate-pulse" : ""}`}
           />
         ) : (
-          <span aria-hidden className={isWaiting ? "animate-spin" : ""}>
+          <span aria-hidden className={isWaiting ? "animate-pulse" : ""}>
             🎄
           </span>
         )}
@@ -112,8 +112,8 @@ function SpinPanel({ isSpinning }: { isSpinning: boolean }) {
         {!hasCategories
           ? "Keine aktiven Kategorien"
           : isWaiting
-            ? "Das Rad dreht sich..."
-            : "Rad drehen"}
+            ? "Die Lichter springen..."
+            : "Lichter an"}
       </p>
     </div>
   );

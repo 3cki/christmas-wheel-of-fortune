@@ -26,7 +26,7 @@ export const DEFAULT_SETTINGS: Partial<SessionSettings> = {
   rulesTitle: "So geht's",
   rules: [
     "1. Der Weihnachtsmann bringt ein Geschenk zur Versteigerung.",
-    "2. Wenn mehrere Teilnehmer interessiert sind, wird das Glücksrad gedreht.",
+    "2. Wenn mehrere Teilnehmer interessiert sind, entscheiden die Lichter am Weihnachtsbaum über die Aufgabe.",
     "3. Wer sich zuerst meldet, darf versuchen, die Aufgabe zu lösen. Ist die Lösung falsch, kommt der nächste dran. Der letzte Teilnehmer gewinnt automatisch.",
     "Nachschlagen ist erlaubt – es zählt die Geschwindigkeit! Meldet ihr euch gleichzeitig, hat derjenige mit weniger Geschenken Vorrang.",
     "Ist ein Name auf dem Geschenk, muss dieser trotzdem eine Aufgabe lösen.",

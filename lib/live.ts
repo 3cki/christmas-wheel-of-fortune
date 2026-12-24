@@ -23,11 +23,9 @@ export type LivePlace = z.infer<typeof placeSchema>;
 const roundSchema = z.object({
   id: z.string(),
   categoryId: z.string(),
-  /** Which of the category's slices the wheel stops on (modulo their number). */
-  pick: z.number().int(),
   startedAt: z.number(),
   spinMs: z.number(),
-  /** False once the round is finished; the wheel still shows its result. */
+  /** False once the round is finished; the tree still shows its result. */
   open: z.boolean(),
   step: z.enum(["intro", "challenge"]),
   showAnswer: z.boolean(),

@@ -91,8 +91,6 @@ function startRound(session: GameSession): LiveRound | null {
   return {
     id: crypto.randomUUID(),
     categoryId: randomOf(enabled).id,
-    // 60 divides evenly by every allowed sliceRepeat (1 to 6).
-    pick: Math.floor(Math.random() * 60),
     startedAt: Date.now(),
     spinMs: session.settings.spinDurationMs,
     open: true,

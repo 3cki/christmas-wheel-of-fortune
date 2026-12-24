@@ -1,6 +1,6 @@
 # Dreh am Rad 🎄
 
-A Christmas party game in German. Spin the wheel, play the mini-game it lands on, and hand out gifts to the winners. Built with Next.js, HeroUI, Tailwind and Postgres (Drizzle).
+A Christmas party game in German. The lights on a Christmas tree pick a mini-game, you play it, and hand out gifts to the winners. Built with Next.js, HeroUI, Tailwind and Postgres (Drizzle).
 
 Forked from a casino-style wheel of fortune and rebuilt as a party game.
 
@@ -9,13 +9,13 @@ Forked from a casino-style wheel of fortune and rebuilt as a party game.
 Everything is set up in the **admin dashboard** at `/admin`, behind a password:
 
 - **Sessions:** one per party. Create one from the example content, empty, or as a copy of an earlier one. The session marked *active* opens on the start page; every session also has its own play link.
-- **Categories:** what's on the wheel. Name, colour, description, image, order, on/off, and the questions or photos for each.
-- **Settings per session:** rules text, spin duration, how often each category appears on the wheel, centre image, background colours, snow.
-- **Participants:** names and gift counts, also editable in the table next to the wheel while playing. Everything is saved in the database.
+- **Categories:** the baubles on the tree. Name, colour, description, image, order, on/off, and the questions or photos for each.
+- **Settings per session:** rules text, how long the lights hop, tree topper image, background colours, snow.
+- **Participants:** names and gift counts, also editable in the table next to the tree while playing. Everything is saved in the database.
 
 During the game:
 
-1. Spin the wheel. It lands on one of the session's categories.
+1. Click the tree. A light hops from bauble to bauble, slows down and stops on one of the session's categories.
 2. A dialog explains the category, then shows the challenge.
 3. Give the winner a gift with **+** in the table.
 
@@ -26,7 +26,7 @@ The fullscreen button in the top right is handy for a TV or projector; the cog o
 1. Connect the laptop to the TV, open the site, sign in and press the fullscreen button. Click once anywhere, or the browser may block sound.
 2. On the phone, open `/remote` (for example `https://dreh-am-rad.eckertm.de/remote`) and sign in. It controls the active session; the **Fernbedienung** buttons in the admin open any other one.
 
-The phone spins the wheel, runs the challenge and hands out gifts, and the TV follows within about half a second. The laptop can still control everything too. The layout is made for an unfolded iPhone Duo and works on any phone. Both screens stay awake while the page is open.
+The phone starts the lights, runs the challenge and hands out gifts, and the TV follows within about half a second. The laptop can still control everything too. The layout is made for an unfolded iPhone Duo and works on any phone. Both screens stay awake while the page is open.
 
 ## Category types
 

@@ -8,14 +8,14 @@ import {
   ArrowsPointingInIcon,
   Cog6ToothIcon,
 } from "@heroicons/react/24/solid";
-import { buildWheelSlices, type GameSession } from "@/lib/game-types";
+import type { GameSession } from "@/lib/game-types";
 import type { LiveSnapshot } from "@/lib/live";
 import { useFullscreen } from "@/app/hooks/use-fullscreen";
 import { useWakeLock } from "@/app/hooks/use-wake-lock";
 import { LiveGameProvider } from "./live-game";
 
 import Table from "./table";
-import Wheel from "./Wheel";
+import ChristmasTree from "./christmas-tree";
 import QuestionModal from "./question-modal";
 import InfoModal from "./info-modal";
 import SnowAnimation from "./snow-animation";
@@ -29,7 +29,7 @@ export default function Game({
   initial: LiveSnapshot;
 }) {
   const fullscreen = useFullscreen();
-  const slices = useMemo(() => buildWheelSlices(session), [session]);
+  const categories = useMemo(() => session.categories.filter((c) => c.enabled), [session]);
   const { settings } = session;
   useWakeLock();
 
@@ -64,9 +64,9 @@ export default function Game({
           </Button>
         </header>
 
-        <main className="flex items-center justify-between gap-8">
-          {slices.length > 0 ? (
-            <Wheel slices={slices} />
+        <main className="flex min-h-0 w-full flex-1 items-center justify-between gap-8 px-4">
+          {categories.length > 0 ? (
+            <ChristmasTree categories={categories} />
           ) : (
             <div className="w-3/5 text-white text-2xl text-center">
               Diese Session hat noch keine aktiven Kategorien.{" "}

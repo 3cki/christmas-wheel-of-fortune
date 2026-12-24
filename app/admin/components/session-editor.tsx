@@ -106,9 +106,8 @@ function CategoriesTab({
     <Card>
       <CardBody className="flex flex-col gap-3">
         <p className="text-sm text-default-500">
-          Aktive Kategorien erscheinen auf dem Rad, jede{" "}
-          {session.settings.sliceRepeat}× ({enabledCount * session.settings.sliceRepeat}{" "}
-          Felder). Die Reihenfolge hier ist die Reihenfolge auf dem Rad.
+          Aktive Kategorien ({enabledCount}) hängen als Kugeln am Weihnachtsbaum, in dieser
+          Reihenfolge von oben nach unten.
         </p>
         {session.categories.map((c, index) => (
           <div
@@ -158,7 +157,7 @@ function CategoriesTab({
               isSelected={c.enabled}
               onValueChange={(v) => startTransition(() => setCategoryEnabledAction(c.id, v))}
             >
-              Auf dem Rad
+              Am Baum
             </Switch>
             <Button
               as={Link}
@@ -263,28 +262,18 @@ function SettingsTab({ session }: { session: GameSession }) {
             description="Leer lassen, um den Regel-Knopf auszublenden."
           />
 
-          <h2 className="font-semibold text-lg mt-2">Rad</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              type="number"
-              label="Drehdauer (Sekunden)"
-              min={1}
-              max={20}
-              step={0.5}
-              value={String(s.spinDurationMs / 1000)}
-              onValueChange={(v) => set("spinDurationMs", Math.round(Number(v) * 1000) || 0)}
-            />
-            <Input
-              type="number"
-              label="Wie oft jede Kategorie auf dem Rad steht"
-              min={1}
-              max={6}
-              value={String(s.sliceRepeat)}
-              onValueChange={(v) => set("sliceRepeat", Math.round(Number(v)) || 0)}
-            />
-          </div>
+          <h2 className="font-semibold text-lg mt-2">Weihnachtsbaum</h2>
+          <Input
+            type="number"
+            label="Wie lange die Lichter springen (Sekunden)"
+            min={1}
+            max={20}
+            step={0.5}
+            value={String(s.spinDurationMs / 1000)}
+            onValueChange={(v) => set("spinDurationMs", Math.round(Number(v) * 1000) || 0)}
+          />
           <ImageField
-            label="Bild in der Radmitte"
+            label="Bild auf der Baumspitze (leer: Stern)"
             value={s.spinImageUrl}
             onChange={(v) => set("spinImageUrl", v)}
           />
