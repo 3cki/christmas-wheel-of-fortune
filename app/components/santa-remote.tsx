@@ -41,7 +41,7 @@ export function SoleContender() {
       isDisabled={pending !== null}
       onPress={() => send({ type: "award", presentId: current.id, winnerId: person.id })}
     >
-      <span className="truncate">Ohne Drehen an {person.name}</span>
+      <span className="truncate">Direkt an {person.name}</span>
     </Button>
   );
 }
@@ -119,7 +119,7 @@ export function SantaCard({ view: { step, present } }: { view: SantaView }) {
             isDisabled={isBusy}
             onPress={() => send({ type: "award", presentId, winnerId: null })}
           >
-            Niemand, nochmal drehen
+            Niemand, neue Aufgabe
           </Button>
         )}
         {step === "result" && (

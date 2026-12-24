@@ -117,7 +117,7 @@ function SantaModalActions({ view: { step, present } }: { view: SantaView }) {
   return (
     <div className="flex flex-wrap justify-end gap-2">
       <Button isDisabled={isBusy} onPress={() => send({ type: "award", presentId, winnerId: null })}>
-        Niemand, nochmal drehen
+        Niemand, neue Aufgabe
       </Button>
       {isPicking ? (
         contenders.map((p) => (
