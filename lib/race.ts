@@ -29,14 +29,13 @@ const smooth = (t: number) => {
 };
 
 /**
- * The race through a camera that runs along at a steady speed, for a view too
- * narrow for the whole track. `width` is the view's, `widest` the widest
+ * The race through a camera that runs along at a steady speed. `width` is the view's, `widest` the widest
  * runner's. Returns how far the camera has moved and where the start line, the
  * finish line and a runner's nose are in the view, in pixels.
  */
 export function followRace(width: number, widest: number, t: number) {
   const room = Math.max(0, width - widest);
-  const length = width * 6;
+  const length = width * 2.2 + 1600;
   // Gaps are drawn smaller than the track, so that nobody leaves the view.
   const spread = room * 2.3;
   const start = widest;

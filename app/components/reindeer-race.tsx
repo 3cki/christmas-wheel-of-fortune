@@ -63,7 +63,7 @@ export function RaceTrack({
   startDelayMs = 0,
 }: {
   categories: GameCategory[];
-  /** Fills the box around it and follows the reindeer with a camera, for the phone. */
+  /** Fills the box around it and brings its own sky, for the phone. */
   isCompact?: boolean;
   /** Holds the start back, to stay behind a screen that hears of it later. */
   startDelayMs?: number;
@@ -121,28 +121,19 @@ export function RaceTrack({
         stage.style.transform = zoom > 1 ? `translate(${x}px, ${y}px) scale(${zoom})` : "";
       }
 
-      if (isCompact) {
-        const move = (el: HTMLElement, x: number) => {
-          el.style.transform = `translate3d(${x}px, 0, 0)`;
-        };
-        const widths = els.map((el) => el.offsetWidth);
-        const view = followRace(lanes.offsetWidth, Math.max(...widths), t);
-        els.forEach((el, i) => move(el, view.nose(positionAt(runners[i], t)) - widths[i]));
-        move(lanes.querySelector<HTMLElement>("[data-start]")!, view.startLine);
-        // A little early, so that the winner's nose ends up past the line.
-        move(finish, view.finishLine - 4);
-        lanes.querySelectorAll<HTMLElement>("[data-scroll]").forEach((el) => {
-          // Not the bounding box, which grows with the zoom.
-          const tile = parseFloat(getComputedStyle(el).height) * TILE;
-          move(el, -((view.camera * Number(el.dataset.scroll)) % tile || 0));
-        });
-        return;
-      }
-      const line = finish.offsetLeft;
-      els.forEach((el, i) => {
-        // The winner's nose ends up just past the line.
-        const reach = line - el.offsetWidth + 8;
-        el.style.transform = `translate3d(${positionAt(runners[i], t) * reach}px, 0, 0)`;
+      const move = (el: HTMLElement, x: number) => {
+        el.style.transform = `translate3d(${x}px, 0, 0)`;
+      };
+      const widths = els.map((el) => el.offsetWidth);
+      const view = followRace(lanes.offsetWidth, Math.max(...widths), t);
+      els.forEach((el, i) => move(el, view.nose(positionAt(runners[i], t)) - widths[i]));
+      move(lanes.querySelector<HTMLElement>("[data-start]")!, view.startLine);
+      // A little early, so that the winner's nose ends up past the line.
+      move(finish, view.finishLine - 4);
+      lanes.querySelectorAll<HTMLElement>("[data-scroll]").forEach((el) => {
+        // Not the bounding box, which grows with the zoom.
+        const tile = parseFloat(getComputedStyle(el).height) * TILE;
+        move(el, -((view.camera * Number(el.dataset.scroll)) % tile || 0));
       });
     };
     place.current();
@@ -216,24 +207,23 @@ export function RaceTrack({
   return (
     <>
       <div ref={track} className={clsx(styles.track, isCompact && styles.compact)}>
-        {isCompact && (
-          <>
-            {/* What is further away moves slower. */}
-            <div className={styles.scenery} aria-hidden>
-              <div data-scroll={0.15} className={clsx(styles.tile, styles.hills)} />
-              <div data-scroll={0.5} className={clsx(styles.tile, styles.trees)} />
-              <div data-scroll={1} className={clsx(styles.tile, styles.fence)} />
+        {/* What is further away moves slower. */}
+        <div className={styles.scenery} aria-hidden>
+          {/* The TV has the mountains of the Backdrop. */}
+          {isCompact && (
+            <div data-scroll={0.15} className={clsx(styles.tile, styles.hills)} />
+          )}
+          <div data-scroll={0.5} className={clsx(styles.tile, styles.trees)} />
+          <div data-scroll={1} className={clsx(styles.tile, styles.fence)} />
+        </div>
+        <div className={styles.ground} aria-hidden>
+          {categories.map((c) => (
+            <div key={c.id}>
+              <div data-scroll={1} className={clsx(styles.tile, styles.snow)} />
             </div>
-            <div className={styles.ground} aria-hidden>
-              {categories.map((c) => (
-                <div key={c.id}>
-                  <div data-scroll={1} className={clsx(styles.tile, styles.snow)} />
-                </div>
-              ))}
-            </div>
-            <div data-start className={styles.start} aria-hidden />
-          </>
-        )}
+          ))}
+        </div>
+        <div data-start className={styles.start} aria-hidden />
         <div data-line className={styles.line} aria-hidden />
         {categories.map((c, i) => (
           <div key={c.id} className={styles.lane}>
