@@ -1,3 +1,4 @@
+import { DEFAULT_WORDS } from "./draw";
 import type { CategoryKind, Language, SessionSettings } from "./game-types";
 
 // Starting content for a new session made from the template. Everything here
@@ -91,13 +92,13 @@ export const DEFAULT_CATEGORIES: SeedCategory[] = [
     config: { letters: "ABCDEFGHIKLMNOPRSTUVWZ", hint: "Stadt - Land - Weihnachten" },
   },
   {
-    kind: "instruction",
+    kind: "draw",
     label: "Montagsmaler",
     color: "#c57e4d",
     imageUrl: "/img/complete.png",
     description:
-      "Zeit zum Malen! Eine Person malt einen Begriff und die anderen müssen erraten, was es ist. Dabei darf nicht gesprochen oder geschrieben werden - nur malen!",
-    config: {},
+      "Zeit zum Malen! Eine Person nimmt die Fernbedienung und malt mit dem Finger das Wort, das nur dort steht. Die anderen raten am Fernseher mit. Dabei darf nicht gesprochen oder geschrieben werden - nur malen!",
+    config: { words: DEFAULT_WORDS },
   },
   {
     kind: "distance",
@@ -134,6 +135,7 @@ export function newCategoryDefaults(kind: CategoryKind): SeedCategory {
     translate: "Sprache Raten",
     distance: "Entfernung Raten",
     geo: "Wo ist das?",
+    draw: "Malen & raten",
   };
   return {
     kind,

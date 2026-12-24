@@ -3,6 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import { loadSession } from "./data";
 import { distanceInMeters } from "./distance";
+import { DEFAULT_WORDS, MAX_STROKES, NO_DRAWING } from "./draw";
 import {
   type GameCategory,
   type GameSession,
@@ -181,6 +182,7 @@ function startRound(session: GameSession, next: NextSpin): LiveRound | null {
     places: [null, null],
     distance: null,
     geo: NO_GEO,
+    drawing: NO_DRAWING,
     error: "",
   };
 }
@@ -207,8 +209,21 @@ function pickQuestion(
   return randomOf(fresh.length ? fresh : others.length ? others : all);
 }
 
-/** Places share the list of used questions, so they need ids of their own. */
+/** Places and words share the list of used questions, so they need ids of their own. */
 const placeId = (category: GameCategory, place: LivePlace) => `${category.id}/${place.name}`;
+const wordId = (category: GameCategory, word: string) => `${category.id}/${word}`;
+
+function wordsOf(category: GameCategory): string[] {
+  const { words } = parseCategoryConfig("draw", category.config);
+  return words.length ? words : DEFAULT_WORDS;
+}
+
+function pickWord(category: GameCategory, used: string[], current: string): string {
+  const words = wordsOf(category);
+  const others = words.filter((w) => w !== current);
+  const fresh = others.filter((w) => !used.includes(wordId(category, w)));
+  return randomOf(fresh.length ? fresh : others.length ? others : words);
+}
 
 /** Where a "geo" round goes, or null for anywhere in the category's area. */
 function pickTarget(
@@ -231,6 +246,12 @@ function drawnFrom(session: GameSession, category: GameCategory, round: LiveRoun
     const { places } = parseCategoryConfig("geo", category.config);
     const { target } = round.geo;
     return { pool: places.map((p) => placeId(category, p)), id: target && placeId(category, target) };
+  }
+  if (category.kind === "draw") {
+    return {
+      pool: wordsOf(category).map((w) => wordId(category, w)),
+      id: wordId(category, round.drawing.word),
+    };
   }
   const own = session.questions.filter((q) => q.categoryId === category.id);
   return {
@@ -300,6 +321,15 @@ async function drawChallenge(
             },
             error: "",
           };
+        case "draw":
+          return {
+            ...base,
+            drawing: {
+              ...NO_DRAWING,
+              draw: round.drawing.draw + 1,
+              word: pickWord(category, current.usedQuestionIds, round.drawing.word),
+            },
+          };
         default:
           return base;
       }
@@ -359,6 +389,19 @@ function setGuess(
   });
 }
 
+function setInk(
+  sessionId: string,
+  { roundId, draw, at, sheet, strokes }: Extract<LiveCommand, { type: "ink" }>
+): Promise<void> {
+  return updateRound(sessionId, roundId, ({ step, drawing }) => {
+    if (step !== "challenge" || drawing.draw !== draw) return null;
+    if (at > drawing.strokes.length || at + strokes.length > MAX_STROKES) return null;
+    return {
+      drawing: { ...drawing, sheet, strokes: [...drawing.strokes.slice(0, at), ...strokes] },
+    };
+  });
+}
+
 /** Runs a command. Commands that no longer fit the state are ignored. */
 export async function runCommand(sessionId: string, command: LiveCommand): Promise<void> {
   const db = getDb();
@@ -395,6 +438,8 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
       return setSpot(sessionId, command);
     case "guess":
       return setGuess(sessionId, command);
+    case "ink":
+      return setInk(sessionId, command);
     case "close":
       return closeRound(sessionId, command.roundId);
     case "addParticipant":

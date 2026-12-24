@@ -25,7 +25,8 @@ interface LiveGame extends LiveSnapshot {
   pending: LiveCommand["type"] | null;
   /** False when the last request didn't get through. */
   isOnline: boolean;
-  send: (command: LiveCommand) => void;
+  /** Resolves to the state after the command, or null if it didn't get through. */
+  send: (command: LiveCommand) => Promise<LiveSnapshot | null>;
 }
 
 const LiveGameContext = createContext<LiveGame | null>(null);
@@ -173,17 +174,19 @@ export function LiveGameProvider({
 
   const send = useCallback(
     (command: LiveCommand) => {
-      const isBackground = isParticipantCommand(command);
-      if (isBackground) {
+      const isParticipants = isParticipantCommand(command);
+      // These don't block the buttons.
+      const isBackground = isParticipants || command.type === "ink";
+      if (isParticipants) {
         // Forget what was shown, so the next snapshot corrects a failed change.
         shown.current = "";
         setSnapshot((s) => ({ ...s, participants: applyToParticipants(s.participants, command) }));
-      } else {
+      } else if (!isBackground) {
         setPending(command.type);
       }
       queued.current += 1;
       epoch.current += 1;
-      queue.current = queue.current.then(async () => {
+      const result = queue.current.then(async () => {
         try {
           const next = await request({
             method: "POST",
@@ -193,14 +196,18 @@ export function LiveGameProvider({
           });
           setIsOnline(true);
           if (queued.current === 1) receive(next);
+          return next;
         } catch (error) {
           console.error("Befehl fehlgeschlagen:", error);
           setIsOnline(false);
+          return null;
         } finally {
           queued.current -= 1;
           if (!isBackground) setPending(null);
         }
       });
+      queue.current = result.then(() => undefined);
+      return result;
     },
     [request, receive]
   );

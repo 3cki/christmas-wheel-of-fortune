@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_STROKES, NO_DRAWING, drawingSchema, sheetSchema, strokeSchema } from "./draw";
 import type { GameCategory, GameParticipant } from "./game-types";
 import { santaSchema } from "./santa";
 
@@ -69,6 +70,7 @@ const roundSchema = z.object({
   places: z.tuple([placeSchema.nullable(), placeSchema.nullable()]),
   distance: z.number().nullable(),
   geo: geoSchema.default(NO_GEO),
+  drawing: drawingSchema.default(NO_DRAWING),
   error: z.string(),
 });
 export type LiveRound = z.infer<typeof roundSchema>;
@@ -163,6 +165,16 @@ export const liveCommandSchema = z.discriminatedUnion("type", [
     roundId,
     draw: z.number().int(),
     participantId,
+  }),
+  // The drawing from line `at` on is replaced by `strokes`. Sending the same
+  // twice changes nothing, so the phone can simply try again.
+  z.object({
+    type: z.literal("ink"),
+    roundId,
+    draw: z.number().int(),
+    at: z.number().int().min(0),
+    sheet: sheetSchema,
+    strokes: z.array(strokeSchema).max(MAX_STROKES),
   }),
   z.object({ type: z.literal("close"), roundId }),
   z.object({

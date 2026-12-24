@@ -14,6 +14,7 @@ import type { LiveSnapshot } from "@/lib/live";
 import { type RoundView, useRound } from "@/app/hooks/use-round";
 import { useWakeLock } from "@/app/hooks/use-wake-lock";
 import { useGameSession } from "./game-context";
+import { DrawPad } from "./draw-pad";
 import { GeoIntro, GeoSummary } from "./geo-remote";
 import { LiveGameProvider, useLiveGame } from "./live-game";
 import { PlaceInputs, formatDistance } from "./place-inputs";
@@ -51,16 +52,7 @@ export default function Remote({
       <div
         className="h-dvh touch-manipulation select-none pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
       >
-        <main className="grid h-full portrait:grid-rows-2 landscape:grid-cols-2">
-          <section className="min-h-0 min-w-0 p-3" aria-label="Spiel">
-            <RemoteControls>
-              <RoundPanel />
-            </RemoteControls>
-          </section>
-          <section className="min-h-0 min-w-0 p-3" aria-label="Teilnehmer und Geschenke">
-            <ListPanel />
-          </section>
-        </main>
+        <Panels />
         <ConnectionNotice />
       </div>
     </LiveGameProvider>
@@ -77,6 +69,28 @@ function ConnectionNotice() {
     >
       Keine Verbindung. Neuer Versuch läuft...
     </p>
+  );
+}
+
+/** The two halves, or the sheet over the whole screen while someone draws. */
+function Panels() {
+  const view = useRound();
+  const isDrawing = view?.category.kind === "draw" && view.round.step === "challenge";
+  return (
+    <>
+      {isDrawing && <DrawPad key={`${view.round.id}/${view.round.drawing.draw}`} view={view} />}
+      {/* Only hidden, so that a half-typed name is still there afterwards. */}
+      <main className={isDrawing ? "hidden" : "grid h-full portrait:grid-rows-2 landscape:grid-cols-2"}>
+        <section className="min-h-0 min-w-0 p-3" aria-label="Spiel">
+          <RemoteControls>
+            <RoundPanel />
+          </RemoteControls>
+        </section>
+        <section className="min-h-0 min-w-0 p-3" aria-label="Teilnehmer und Geschenke">
+          <ListPanel />
+        </section>
+      </main>
+    </>
   );
 }
 
@@ -189,7 +203,16 @@ function RoundSummary({ view }: { view: RoundView }) {
 
   if (round.step === "intro" && category.kind === "geo") return <GeoIntro view={view} />;
   if (round.step === "intro" || isInstructionOnly) {
-    return <p className="my-auto text-lg">{category.description}</p>;
+    return (
+      <div className="my-auto flex flex-col gap-3 text-lg">
+        <p>{category.description}</p>
+        {category.kind === "draw" && (
+          <p className="font-bold">
+            Gib das Handy jetzt der Person, die malt: Als Nächstes erscheint hier das Wort.
+          </p>
+        )}
+      </div>
+    );
   }
 
   switch (category.kind) {

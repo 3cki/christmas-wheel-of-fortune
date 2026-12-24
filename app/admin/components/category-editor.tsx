@@ -217,6 +217,25 @@ function KindSettings({
     return <GeoSettings config={config as CategoryConfigMap["geo"]} setConfig={setConfig} />;
   }
 
+  if (kind === "draw") {
+    const c = config as CategoryConfigMap["draw"];
+    return (
+      <Card>
+        <CardHeader className="font-semibold text-lg">Wörter</CardHeader>
+        <CardBody>
+          <Textarea
+            label="Ein Wort pro Zeile"
+            minRows={8}
+            maxRows={20}
+            value={c.words.join("\n")}
+            onValueChange={(v) => set("words", v.split("\n"))}
+            description="Ohne Wörter nimmt das Spiel seine eigene Weihnachtsliste."
+          />
+        </CardBody>
+      </Card>
+    );
+  }
+
   if (kind === "translate") {
     const c = config as CategoryConfigMap["translate"];
     const setLanguages = (languages: Language[]) => set("languages", languages);
