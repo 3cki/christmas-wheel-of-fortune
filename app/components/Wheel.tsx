@@ -65,7 +65,7 @@ export default function Wheel({ slices }: { slices: WheelSliceData[] }) {
           style={{
             transform: `rotate(${angle}deg)`,
             backgroundImage: wheelBackground(slices),
-            transition: `transform ${settings.spinDurationMs}ms ${TRANSITION_TIMING}`,
+            transition: `transform ${state.round?.spinMs ?? settings.spinDurationMs}ms ${TRANSITION_TIMING}`,
           }}
         >
           {slices.map((slice, index) => (

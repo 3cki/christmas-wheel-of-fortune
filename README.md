@@ -26,7 +26,7 @@ The fullscreen button in the top right is handy for a TV or projector; the cog o
 1. Connect the laptop to the TV, open the site, sign in and press the fullscreen button. Click once anywhere, or the browser may block sound.
 2. On the phone, open `/remote` (for example `https://dreh-am-rad.eckertm.de/remote`) and sign in. It controls the active session; the **Fernbedienung** buttons in the admin open any other one.
 
-The phone spins the wheel, runs the challenge and hands out gifts, and the TV follows within about half a second. The laptop can still control everything too. The layout is made for an unfolded iPhone Duo and works on any phone. Both screens stay awake while the page is open.
+The phone spins the wheel, runs the challenge and hands out gifts, and the TV follows within about half a second. The laptop can still control everything too. Above the wheel button, **Nächste Runde** makes one category come next or leaves some out, for a single spin and without the TV showing it. The gear opens the settings: categories on or off the wheel, spin time, rules, colours and so on. Changes show on the TV right away. The layout is made for an unfolded iPhone Duo and works on any phone. Both screens stay awake while the page is open.
 
 ## Secret Santa: handing out presents
 

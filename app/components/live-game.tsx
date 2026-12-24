@@ -105,7 +105,7 @@ export function LiveGameProvider({
         const age = next.now - round.startedAt;
         setSpinMs(age < round.spinMs + REPLAY_GRACE_MS ? round.spinMs + spinDelayMs : 0);
       }
-      const key = JSON.stringify([next.version, next.participants]);
+      const key = JSON.stringify([next.version, next.sessionUpdatedAt, next.participants]);
       if (key === shown.current) return;
       shown.current = key;
       setSnapshot(next);
@@ -125,16 +125,16 @@ export function LiveGameProvider({
     [url, router]
   );
 
-  // The session was edited since this page loaded: fetch its new content.
+  // The session was edited since this page loaded: fetch its new content. Not
+  // while the wheel turns, which would swap its slices, unless it lacks the
+  // category it has to stop on.
   const { round } = snapshot.state;
-  const isOutdated =
-    round !== null &&
-    round.open &&
-    (!session.categories.some((c) => c.id === round.categoryId) ||
-      (round.questionId !== null && !session.questions.some((q) => q.id === round.questionId)));
+  const { sessionUpdatedAt } = snapshot;
+  const canRefresh =
+    spinMs === 0 || !session.categories.some((c) => c.enabled && c.id === round?.categoryId);
   useEffect(() => {
-    if (isOutdated) router.refresh();
-  }, [isOutdated, router]);
+    if (sessionUpdatedAt !== session.updatedAt && canRefresh) router.refresh();
+  }, [sessionUpdatedAt, session.updatedAt, canRefresh, router]);
 
   useEffect(() => {
     if (spinMs === 0) return;

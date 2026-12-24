@@ -14,25 +14,30 @@ import {
   type LiveRound,
   type LiveSnapshot,
   type LiveState,
+  type NextSpin,
+  RANDOM_SPIN,
   parseLiveState,
+  spinCandidates,
 } from "./live";
 import * as santa from "./santa";
 import { translateRandomly } from "./translate";
 
-const { liveStates, participants } = schema;
+const { liveStates, participants, sessions } = schema;
 
 export async function loadLive(sessionId: string): Promise<LiveSnapshot> {
   const db = getDb();
-  const [[row], people] = await Promise.all([
+  const [[row], people, [session]] = await Promise.all([
     db.select().from(liveStates).where(eq(liveStates.sessionId, sessionId)),
     db
       .select({ id: participants.id, name: participants.name, gifts: participants.gifts })
       .from(participants)
       .where(eq(participants.sessionId, sessionId))
       .orderBy(asc(participants.createdAt)),
+    db.select({ updatedAt: sessions.updatedAt }).from(sessions).where(eq(sessions.id, sessionId)),
   ]);
   return {
     version: row?.version ?? 0,
+    sessionUpdatedAt: session?.updatedAt.toISOString() ?? "",
     now: Date.now(),
     state: parseLiveState(row?.state),
     participants: people,
@@ -150,12 +155,12 @@ function canSpin({ round, santa: { phase, ...rest } }: LiveState): boolean {
   return phase === "setup" || phase === "done";
 }
 
-function startRound(session: GameSession): LiveRound | null {
-  const enabled = session.categories.filter((c) => c.enabled);
-  if (enabled.length === 0) return null;
+function startRound(session: GameSession, next: NextSpin): LiveRound | null {
+  const candidates = spinCandidates(session.categories, next);
+  if (candidates.length === 0) return null;
   return {
     id: crypto.randomUUID(),
-    categoryId: randomOf(enabled).id,
+    categoryId: randomOf(candidates).id,
     // 60 divides evenly by every allowed sliceRepeat (1 to 6).
     pick: Math.floor(Math.random() * 60),
     startedAt: Date.now(),
@@ -283,12 +288,18 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
   switch (command.type) {
     case "spin": {
       const session = await loadSession(sessionId);
-      const round = session && startRound(session);
-      if (!round) return;
-      return updateState(sessionId, (state) =>
-        canSpin(state) ? { ...state, round } : null
-      );
+      if (!session) return;
+      return updateState(sessionId, (state) => {
+        if (!canSpin(state)) return null;
+        const round = startRound(session, state.next);
+        return round && { ...state, round, next: RANDOM_SPIN };
+      });
     }
+    case "setNext":
+      return updateState(sessionId, (state) => ({
+        ...state,
+        next: { only: command.only, exclude: command.exclude },
+      }));
     case "challenge":
     case "another": {
       const session = await loadSession(sessionId);

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { GameParticipant } from "./game-types";
+import type { GameCategory, GameParticipant } from "./game-types";
 import { santaSchema } from "./santa";
 
 // The running game, shared by every screen that has the session open (TV and
@@ -43,9 +43,21 @@ const roundSchema = z.object({
 });
 export type LiveRound = z.infer<typeof roundSchema>;
 
+/** What the host has set for the next spin only. The TV must not show it. */
+const nextSpinSchema = z.object({
+  /** This category comes next. */
+  only: z.string().nullable().default(null),
+  /** These categories don't come next. */
+  exclude: z.array(z.string()).default([]),
+});
+export type NextSpin = z.infer<typeof nextSpinSchema>;
+
+export const RANDOM_SPIN: NextSpin = { only: null, exclude: [] };
+
 export const liveStateSchema = z.object({
   round: roundSchema.nullable().default(null),
   usedQuestionIds: z.array(z.string()).default([]),
+  next: nextSpinSchema.default(RANDOM_SPIN),
   santa: santaSchema.default(santaSchema.parse({})),
 });
 export type LiveState = z.infer<typeof liveStateSchema>;
@@ -55,8 +67,22 @@ export function parseLiveState(raw: unknown): LiveState {
   return result.success ? result.data : liveStateSchema.parse({});
 }
 
+/**
+ * The categories the next spin can land on. A choice that no longer fits, say
+ * because its category was taken off the wheel, is ignored.
+ */
+export function spinCandidates(categories: GameCategory[], next: NextSpin): GameCategory[] {
+  const enabled = categories.filter((c) => c.enabled);
+  const only = enabled.filter((c) => c.id === next.only);
+  if (only.length) return only;
+  const rest = enabled.filter((c) => !next.exclude.includes(c.id));
+  return rest.length ? rest : enabled;
+}
+
 export interface LiveSnapshot {
   version: number;
+  /** When the session was last edited, to notice that a screen is outdated. */
+  sessionUpdatedAt: string;
   /** Server clock, to work out how far a running spin is. */
   now: number;
   state: LiveState;
@@ -71,6 +97,11 @@ const presentId = z.string().uuid();
 // other screen can't act on the next one.
 export const liveCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("spin") }),
+  z.object({
+    type: z.literal("setNext"),
+    only: z.string().uuid().nullable(),
+    exclude: z.array(z.string().uuid()).max(200),
+  }),
   z.object({ type: z.literal("challenge"), roundId }),
   z.object({ type: z.literal("another"), roundId }),
   z.object({ type: z.literal("reveal"), roundId }),

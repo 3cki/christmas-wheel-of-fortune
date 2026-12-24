@@ -16,6 +16,7 @@ import { useWakeLock } from "@/app/hooks/use-wake-lock";
 import { useGameSession } from "./game-context";
 import { LiveGameProvider, useLiveGame } from "./live-game";
 import { PlaceInputs, formatDistance } from "./place-inputs";
+import { RemoteControls } from "./remote-controls";
 import { RoundActions } from "./round-actions";
 import { useSanta } from "@/app/hooks/use-santa";
 import { PresentsPanel } from "./presents-panel";
@@ -50,7 +51,9 @@ export default function Remote({
       >
         <main className="grid h-full portrait:grid-rows-2 landscape:grid-cols-2">
           <section className="min-h-0 min-w-0 p-3" aria-label="Spiel">
-            <RoundPanel />
+            <RemoteControls>
+              <RoundPanel />
+            </RemoteControls>
           </section>
           <section className="min-h-0 min-w-0 p-3" aria-label="Teilnehmer und Geschenke">
             <ListPanel />
@@ -93,7 +96,7 @@ function SpinPanel({ isSpinning }: { isSpinning: boolean }) {
   const { current, nameOf } = useSanta();
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3">
+    <div className="flex h-full flex-col items-center justify-center-safe gap-3 overflow-y-auto">
       {current && (
         <p className="text-center text-xl font-bold text-white">
           🎁 Geschenk Nr. {current.number}{" "}
@@ -105,7 +108,7 @@ function SpinPanel({ isSpinning }: { isSpinning: boolean }) {
         aria-label="Rad drehen"
         disabled={isWaiting || !hasCategories}
         onClick={() => send({ type: "spin" })}
-        className="flex aspect-square min-h-0 h-[60%] max-h-72 items-center justify-center rounded-full border-8 border-amber-300 bg-white p-6 text-8xl shadow-2xl transition-transform active:scale-95 disabled:opacity-60"
+        className="flex aspect-square min-h-24 h-[60%] max-h-72 items-center justify-center rounded-full border-8 border-amber-300 bg-white p-6 text-8xl shadow-2xl transition-transform active:scale-95 disabled:opacity-60"
       >
         {settings.spinImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
