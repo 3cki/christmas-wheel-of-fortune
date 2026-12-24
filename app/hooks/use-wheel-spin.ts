@@ -1,24 +1,24 @@
 import { useState, useCallback } from "react";
-import { WHEEL_CONFIG } from "@/app/config/constants";
-import { WHEEL_SLICES } from "@/app/config/wheel-config";
+import type { WheelSlice } from "@/lib/game-types";
 import { useGameStore } from "@/app/state/game-store";
 
-export function useWheelSpin() {
+const MIN_SPIN_DEGREES = 360;
+
+export function useWheelSpin(slices: WheelSlice[], spinDurationMs: number) {
   const [angle, setAngle] = useState(0);
   const { isSpinning, startSpin, endSpin } = useGameStore();
 
   const spin = useCallback(() => {
-    if (isSpinning) return;
+    if (isSpinning || slices.length === 0) return;
 
     startSpin();
 
-    const sliceCount = WHEEL_SLICES.length;
+    const sliceCount = slices.length;
     const anglePerSlice = 360 / sliceCount;
     const offset = anglePerSlice / 2;
 
     const randomAngle =
-      Math.floor(Math.random() * sliceCount) * anglePerSlice +
-      WHEEL_CONFIG.MIN_SPIN_DEGREES;
+      Math.floor(Math.random() * sliceCount) * anglePerSlice + MIN_SPIN_DEGREES;
     const newAngle = angle + randomAngle;
     setAngle(newAngle);
 
@@ -26,13 +26,12 @@ export function useWheelSpin() {
     const normalizedDegrees = Math.abs(Math.round((newAngle + offset) % 360));
     const selectedIndex =
       (sliceCount - Math.floor(normalizedDegrees / anglePerSlice)) % sliceCount;
-    const selectedSlice = WHEEL_SLICES[selectedIndex];
+    const selectedSlice = slices[selectedIndex];
 
-    // End spin after animation completes
     setTimeout(() => {
       endSpin(selectedSlice);
-    }, WHEEL_CONFIG.SPIN_DURATION_MS);
-  }, [angle, isSpinning, startSpin, endSpin]);
+    }, spinDurationMs);
+  }, [angle, isSpinning, startSpin, endSpin, slices, spinDurationMs]);
 
   return { angle, spin, isSpinning };
 }

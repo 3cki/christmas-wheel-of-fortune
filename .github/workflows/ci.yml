@@ -1,4 +1,8 @@
-name: CI
+name: CI / Deploy
+
+# Every PR and push to main is checked. When the Vercel secrets are set up
+# (see README, "Hosting on Vercel"), PRs from this repository also get a
+# preview deployment and pushes to main go to production.
 
 on:
   push:
@@ -22,3 +26,103 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+
+  deploy-preview:
+    needs: check
+    # Secrets aren't available to forks or Dependabot, so skip those PRs.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    environment:
+      name: preview
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID || secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID || secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - id: setup
+        name: Check Vercel setup
+        run: |
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Vercel is not set up yet (VERCEL_TOKEN secret, VERCEL_ORG_ID and VERCEL_PROJECT_ID as variables or secrets). Skipping deploy."
+          fi
+      - if: steps.setup.outputs.ready
+        uses: actions/checkout@v7
+      - if: steps.setup.outputs.ready
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.setup.outputs.ready
+        run: npm install --global vercel@latest
+      - if: steps.setup.outputs.ready
+        run: vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+      - if: steps.setup.outputs.ready
+        run: vercel build --token="$VERCEL_TOKEN"
+      - if: steps.setup.outputs.ready
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt --archive=tgz --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-production:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID || secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID || secrets.VERCEL_PROJECT_ID }}
+      # Optional: if unset, the production DATABASE_URL pulled from Vercel is used.
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - id: setup
+        name: Check Vercel setup
+        run: |
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Vercel is not set up yet (VERCEL_TOKEN secret, VERCEL_ORG_ID and VERCEL_PROJECT_ID as variables or secrets). Skipping deploy."
+          fi
+      - if: steps.setup.outputs.ready
+        uses: actions/checkout@v7
+      - if: steps.setup.outputs.ready
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.setup.outputs.ready
+        run: npm ci
+      - if: steps.setup.outputs.ready
+        run: npm install --global vercel@latest
+      - if: steps.setup.outputs.ready
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - if: steps.setup.outputs.ready
+        name: Migrate database
+        # A DATABASE_URL secret wins; otherwise the pulled production env is used.
+        run: |
+          if [ -z "$DATABASE_URL" ]; then unset DATABASE_URL; fi
+          node --env-file-if-exists=.vercel/.env.production.local scripts/migrate.mjs
+      - if: steps.setup.outputs.ready
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+      - if: steps.setup.outputs.ready
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt --prod --archive=tgz --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Production: $url" >> "$GITHUB_STEP_SUMMARY"

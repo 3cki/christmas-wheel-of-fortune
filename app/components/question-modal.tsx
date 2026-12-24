@@ -1,41 +1,40 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Button, useDraggable } from "@heroui/react";
-import Image from "next/image";
 import { BaseModal } from "./ui/base-modal";
 import { PlacesAutocomplete } from "./ui/places-autocomplete";
 import { useQuestionSelection } from "@/app/hooks/use-question-selection";
 import { useGoogleMapsLoaded } from "./providers/google-maps-provider";
-import { GameType, GAME_TYPE_LABELS } from "@/app/config/constants";
+import { useGameSession } from "./game-context";
+import { type GameCategory, parseCategoryConfig } from "@/lib/game-types";
 import { SpeakerWaveIcon } from "@heroicons/react/24/solid";
 
 type ModalStep = "intro" | "challenge";
 
-// Letters for Stadt Land Fluss (excluding difficult letters like Q, X, Y)
-const STADT_LAND_FLUSS_LETTERS = "ABCDEFGHIKLMNOPRSTUVWZ";
-
-function getRandomLetter(excludeLetter?: string): string {
-  const available = excludeLetter
-    ? STADT_LAND_FLUSS_LETTERS.replace(excludeLetter, "")
-    : STADT_LAND_FLUSS_LETTERS;
-  const index = Math.floor(Math.random() * available.length);
-  return available[index];
+function getRandomLetter(letters: string, excludeLetter?: string): string {
+  const pool = letters || "ABCDEFGHIKLMNOPRSTUVWZ";
+  const available =
+    excludeLetter && pool.length > 1 ? pool.replace(excludeLetter, "") : pool;
+  return available[Math.floor(Math.random() * available.length)];
 }
 
-// Categories that only show instructions (no specific questions)
-const INSTRUCTION_ONLY_CATEGORIES: GameType[] = ["song_raten", "montagsmaler"];
+function CategoryImage({ src }: { src: string }) {
+  if (!src) return null;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img alt="" className="fixed left-0 h-2/3 w-auto" src={src} />;
+}
 
 interface QuestionModalProps {
   isOpen: boolean;
   onOpenChange: () => void;
-  questionType?: GameType;
+  category?: GameCategory;
 }
 
 export default function QuestionModal({
   isOpen,
   onOpenChange,
-  questionType,
+  category,
 }: QuestionModalProps) {
   // useDraggable types its ref as non-null; React fills it on mount.
   const targetRef = useRef<HTMLElement>(null!);
@@ -67,28 +66,32 @@ export default function QuestionModal({
   const [isLoadingDistance, setIsLoadingDistance] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const isGoogleMapsLoaded = useGoogleMapsLoaded();
-  const {
-    currentQuestion,
-    selectRandomQuestion,
-    getImageForType,
-    getDescriptionForType,
-  } = useQuestionSelection();
+  const session = useGameSession();
+  const categoryQuestions = useMemo(
+    () => session.questions.filter((q) => q.categoryId === category?.id),
+    [session.questions, category?.id]
+  );
+  const { currentQuestion, selectRandomQuestion } = useQuestionSelection(categoryQuestions);
 
-  const isStadtLandFluss = questionType === "stadt_land_fluss";
-  const isBerlinFoto = questionType === "berlin_foto";
-  const isEntfernungRaten = questionType === "entfernung_raten";
-  const isSpracheRaten = questionType === "sprache_raten";
+  const kind = category?.kind;
+  const categoryId = category?.id ?? "";
+  const letterConfig = parseCategoryConfig("letter", category?.config);
+  const promptConfig = parseCategoryConfig("photo", category?.config);
+  const isStadtLandFluss = kind === "letter";
+  const isQuestion = kind === "photo" || kind === "question";
+  const isEntfernungRaten = kind === "distance";
+  const isSpracheRaten = kind === "translate";
+  // Photo and question categories without entries behave like instructions.
   const isInstructionOnly =
-    questionType && INSTRUCTION_ONLY_CATEGORIES.includes(questionType);
+    kind === "instruction" || (isQuestion && categoryQuestions.length === 0);
 
   // Fetch random translation
   const fetchRandomTranslation = useCallback(async (excludeLang?: string) => {
     setIsLoadingTranslation(true);
     try {
-      const url = excludeLang
-        ? `/api/translate?exclude=${encodeURIComponent(excludeLang)}`
-        : "/api/translate";
-      const response = await fetch(url);
+      const params = new URLSearchParams({ categoryId });
+      if (excludeLang) params.set("exclude", excludeLang);
+      const response = await fetch(`/api/translate?${params}`);
       if (!response.ok) throw new Error("Translation failed");
       const data = await response.json();
       setTranslationData(data);
@@ -97,7 +100,7 @@ export default function QuestionModal({
     } finally {
       setIsLoadingTranslation(false);
     }
-  }, []);
+  }, [categoryId]);
 
   // Play TTS audio
   const playAudio = useCallback(async (text: string, languageCode: string) => {
@@ -106,7 +109,7 @@ export default function QuestionModal({
       const response = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, languageCode }),
+        body: JSON.stringify({ categoryId, text, languageCode }),
       });
 
       if (!response.ok) throw new Error("TTS failed");
@@ -133,7 +136,7 @@ export default function QuestionModal({
     } finally {
       setIsLoadingAudio(false);
     }
-  }, []);
+  }, [categoryId]);
 
   // Calculate distance between two places
   const calculateDistance = useCallback(async (placeId1: string, placeId2: string) => {
@@ -180,13 +183,13 @@ export default function QuestionModal({
   }, [isOpen]);
 
   const handleShowChallenge = () => {
-    if (questionType) {
+    if (category) {
       if (isStadtLandFluss) {
-        setRandomLetter(getRandomLetter());
+        setRandomLetter(getRandomLetter(letterConfig.letters));
       } else if (isSpracheRaten) {
         fetchRandomTranslation();
-      } else if (!isInstructionOnly) {
-        selectRandomQuestion(questionType);
+      } else if (isQuestion && !isInstructionOnly) {
+        selectRandomQuestion();
       }
       setStep("challenge");
       setShowAnswer(false);
@@ -194,23 +197,21 @@ export default function QuestionModal({
   };
 
   const handleAnotherChallenge = () => {
-    if (questionType) {
+    if (category) {
       if (isStadtLandFluss) {
-        setRandomLetter(getRandomLetter(randomLetter));
+        setRandomLetter(getRandomLetter(letterConfig.letters, randomLetter));
       } else if (isSpracheRaten) {
         fetchRandomTranslation(translationData?.langKey);
       } else {
-        selectRandomQuestion(questionType);
+        selectRandomQuestion();
       }
       setShowAnswer(false);
     }
   };
 
-  const currentImage = questionType ? getImageForType(questionType) : null;
-  const categoryDescription = questionType
-    ? getDescriptionForType(questionType)
-    : null;
-  const categoryLabel = questionType ? GAME_TYPE_LABELS[questionType] : "";
+  const currentImage = category?.imageUrl ?? "";
+  const categoryDescription = category?.description ?? "";
+  const categoryLabel = category?.label ?? "";
 
   // Intro step: show category description
   if (step === "intro") {
@@ -231,13 +232,7 @@ export default function QuestionModal({
         }
       >
         <div className="flex flex-col gap-8 justify-center items-center">
-          {currentImage && (
-            <Image
-              alt=""
-              className="fixed left-0 h-2/3 w-auto"
-              src={currentImage}
-            />
-          )}
+          <CategoryImage src={currentImage} />
           <p className="text-2xl text-center max-w-lg">{categoryDescription}</p>
         </div>
       </BaseModal>
@@ -263,13 +258,7 @@ export default function QuestionModal({
         }
       >
         <div className="flex flex-col gap-8 justify-center items-center">
-          {currentImage && (
-            <Image
-              alt=""
-              className="fixed left-0 h-2/3 w-auto"
-              src={currentImage}
-            />
-          )}
+          <CategoryImage src={currentImage} />
           <p className="text-6xl font-bold text-primary">Los geht&apos;s!</p>
           <p className="text-xl text-center text-default-500">
             {categoryDescription}
@@ -285,7 +274,7 @@ export default function QuestionModal({
       <BaseModal
         isOpen={isOpen}
         onOpenChange={onOpenChange}
-        title="Stadt Land Fluss"
+        title={categoryLabel}
         size="3xl"
         modalRef={targetRef}
         headerProps={moveProps}
@@ -301,42 +290,41 @@ export default function QuestionModal({
         }
       >
         <div className="flex flex-col gap-8 justify-center items-center">
-          {currentImage && (
-            <Image
-              alt=""
-              className="fixed left-0 h-2/3 w-auto"
-              src={currentImage}
-            />
-          )}
+          <CategoryImage src={currentImage} />
           <p className="text-xl">Euer Buchstabe ist:</p>
           <p className="text-9xl font-bold text-primary">{randomLetter}</p>
-          <div className="text-lg text-center text-default-500">
-            <p>Stadt - Land - Weihnachten</p>
-          </div>
+          {letterConfig.hint && (
+            <div className="text-lg text-center text-default-500">
+              <p>{letterConfig.hint}</p>
+            </div>
+          )}
         </div>
       </BaseModal>
     );
   }
 
-  // Berlin Foto challenge: show photo and Google Maps link
-  if (isBerlinFoto && currentQuestion) {
-    const photoPath = currentQuestion.lines[0];
+  // Photo / question challenge: show the entry, reveal answer and link
+  if (isQuestion && currentQuestion) {
+    const isPhoto = kind === "photo";
+    const prompt = currentQuestion.prompt || promptConfig.prompt;
     return (
       <BaseModal
         isOpen={isOpen}
         onOpenChange={onOpenChange}
-        title="Wo in Berlin?"
+        title={categoryLabel}
         size="3xl"
         modalRef={targetRef}
         headerProps={moveProps}
         footer={
           <>
-            {!showAnswer && (
-              <Button onPress={() => setShowAnswer(true)}>Ort zeigen</Button>
+            {!showAnswer && (currentQuestion.answer || currentQuestion.answerUrl) && (
+              <Button onPress={() => setShowAnswer(true)}>Lösung zeigen</Button>
             )}
-            <Button color="secondary" onPress={handleAnotherChallenge}>
-              Anderes Foto
-            </Button>
+            {categoryQuestions.length > 1 && (
+              <Button color="secondary" onPress={handleAnotherChallenge}>
+                {isPhoto ? "Anderes Foto" : "Andere Frage"}
+              </Button>
+            )}
             <Button color="primary" onPress={() => onOpenChange()}>
               Fertig
             </Button>
@@ -344,21 +332,34 @@ export default function QuestionModal({
         }
       >
         <div className="flex flex-col gap-6 justify-center items-center">
-          <p className="text-xl">{currentQuestion.description}</p>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            alt="Wo in Berlin?"
-            className="max-h-[50vh] w-auto rounded-lg shadow-lg"
-            src={photoPath}
-          />
-          {showAnswer && (
+          {!isPhoto && <CategoryImage src={currentImage} />}
+          {prompt && (
+            <p className={isPhoto ? "text-xl" : "text-4xl text-center"}>{prompt}</p>
+          )}
+          {currentQuestion.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              alt={prompt || categoryLabel}
+              className="max-h-[50vh] w-auto rounded-lg shadow-lg"
+              src={currentQuestion.imageUrl}
+            />
+          )}
+          {showAnswer && currentQuestion.answer && (
+            <p className="text-3xl font-bold text-primary text-center">
+              {currentQuestion.answer}
+            </p>
+          )}
+          {showAnswer && currentQuestion.answerUrl && (
             <a
-              href={currentQuestion.answer}
+              href={currentQuestion.answerUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="text-primary underline text-xl"
             >
-              Auf Google Maps ansehen
+              {currentQuestion.answerUrl.includes("maps.") ||
+              currentQuestion.answerUrl.includes("goo.gl")
+                ? "Auf Google Maps ansehen"
+                : "Lösung ansehen"}
             </a>
           )}
         </div>
@@ -404,7 +405,7 @@ export default function QuestionModal({
       <BaseModal
         isOpen={isOpen}
         onOpenChange={onOpenChange}
-        title="Entfernung Raten"
+        title={categoryLabel}
         size="3xl"
         modalRef={targetRef}
         headerProps={moveProps}
@@ -429,7 +430,7 @@ export default function QuestionModal({
         }
       >
         <div className="flex flex-col gap-6 justify-center items-center">
-          <p className="text-xl">Wie weit ist es Luftlinie?</p>
+          {promptConfig.prompt && <p className="text-xl">{promptConfig.prompt}</p>}
           {isGoogleMapsLoaded ? (
             <div className="flex flex-col gap-4 w-full max-w-md">
               <div className="flex flex-col gap-2">
@@ -475,7 +476,7 @@ export default function QuestionModal({
       <BaseModal
         isOpen={isOpen}
         onOpenChange={onOpenChange}
-        title="Sprache Raten"
+        title={categoryLabel}
         size="3xl"
         modalRef={targetRef}
         headerProps={moveProps}
@@ -537,47 +538,5 @@ export default function QuestionModal({
     );
   }
 
-  // Regular challenge step: show the question (fallback, shouldn't be reached now)
-  if (!currentQuestion || !currentImage) return null;
-
-  return (
-    <BaseModal
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
-      title={`${currentQuestion.label} - Schwierigkeit ${currentQuestion.difficulty} / 10`}
-      size="3xl"
-      modalRef={targetRef}
-      headerProps={moveProps}
-      footer={
-        <>
-          {!showAnswer && (
-            <Button onPress={() => setShowAnswer(true)}>Antwort anzeigen</Button>
-          )}
-          <Button color="secondary" onPress={handleAnotherChallenge}>
-            Andere Aufgabe
-          </Button>
-          <Button color="primary" onPress={() => onOpenChange()}>
-            Fertig
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-8 justify-center items-center">
-        <Image
-          alt=""
-          className="fixed left-0 h-2/3 w-auto"
-          src={currentImage}
-        />
-        <p className="text-xl">{currentQuestion.description}</p>
-        <div className="text-4xl flex flex-col items-center gap-4">
-          {currentQuestion.lines.map((line, index) => (
-            <p key={index}>{line}</p>
-          ))}
-        </div>
-        {showAnswer && (
-          <p className="italic text-xl">{currentQuestion.answer}</p>
-        )}
-      </div>
-    </BaseModal>
-  );
+  return null;
 }

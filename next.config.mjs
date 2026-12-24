@@ -14,15 +14,6 @@ const nextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
-  async redirects() {
-    return [
-      {
-        source: "/",
-        destination: "/wheeloffortune",
-        permanent: true,
-      },
-    ];
-  },
 };
 
 export default nextConfig;

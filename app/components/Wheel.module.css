@@ -56,7 +56,7 @@
   border-radius: 50%;
   border: 5px solid gold;
   position: relative;
-  will-change: transform, clip-path;
+  will-change: transform;
   transition: transform 4s cubic-bezier(0.2, -0.17, 0, 1.03);
 }
 

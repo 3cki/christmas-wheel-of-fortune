@@ -13,6 +13,10 @@ const SnowAnimation = () => {
         Lottie.default.loadAnimation({
           container: containerRef.current,
           animationData: animationData,
+          // Canvas is much cheaper than SVG for a full-screen loop.
+          renderer: "canvas",
+          // dpr 1 keeps the canvas at CSS size on Retina screens and TVs.
+          rendererSettings: { preserveAspectRatio: "xMidYMid slice", dpr: 1 },
         });
       }
     });
@@ -21,7 +25,7 @@ const SnowAnimation = () => {
   return (
     <div
       ref={containerRef}
-      className="fixed w-screen top-0 left-0 right-0 lottie-animation"
+      className="fixed inset-0 pointer-events-none lottie-animation"
     />
   );
 };

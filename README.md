@@ -1,58 +1,84 @@
 # Dreh am Rad 🎄
 
-A Christmas party game in German. Spin the wheel, play the mini-game it lands on, and hand out gifts to the winners. Built with Next.js, HeroUI, Tailwind and Zustand.
+A Christmas party game in German. Spin the wheel, play the mini-game it lands on, and hand out gifts to the winners. Built with Next.js, HeroUI, Tailwind, Postgres (Drizzle) and Zustand.
 
 Forked from a casino-style wheel of fortune and rebuilt as a party game.
 
 ## How it works
 
-1. Add the players in the table next to the wheel.
-2. Spin the wheel. It lands on one of six categories.
-3. A dialog explains the category, then shows the challenge.
-4. Give the winner a gift with **+** in the table. Players and gift counts are saved in the browser, so a page reload keeps the score.
+Everything is set up in the **admin dashboard** at `/admin`, behind a password:
 
-The fullscreen button in the top right is handy for a TV or projector.
+- **Sessions:** one per party. Create one from the example content, empty, or as a copy of an earlier one. The session marked *active* opens on the start page; every session also has its own play link.
+- **Categories:** what's on the wheel. Name, colour, description, image, order, on/off, and the questions or photos for each.
+- **Settings per session:** rules text, spin duration, how often each category appears on the wheel, centre image, background colours, snow.
+- **Participants:** names and gift counts, also editable in the table next to the wheel while playing. Everything is saved in the database.
 
-## Categories
+During the game:
 
-| Category | What happens |
-| --- | --- |
-| **Song Raten** | A song plays (from your own playlist); first to name title and artist wins. |
-| **Wo in Berlin?** | A photo of a Berlin spot is shown; guess where it was taken. The answer is a Google Maps link. |
-| **Stadt Land Fluss** | A random letter; find a city, a country and something Christmassy starting with it. |
-| **Montagsmaler** | One player draws a term, the others guess, no talking or writing. |
-| **Entfernung Raten** | Pick two places in Berlin; everyone guesses the straight-line distance, then the app calculates it. |
-| **Sprache Raten** | "Frohe Weihnachten und ein gutes neues Jahr!" is translated into a random language and read aloud; guess the language. |
+1. Spin the wheel. It lands on one of the session's categories.
+2. A dialog explains the category, then shows the challenge.
+3. Give the winner a gift with **+** in the table.
 
-## Running it
+The fullscreen button in the top right is handy for a TV or projector; the cog opens the session in the admin.
 
-Requires Node.js 22 or later.
+## Category types
+
+Each category has a type, which decides how its challenge runs. Everything else is content you edit.
+
+| Type | What happens | Example |
+| --- | --- | --- |
+| **Nur Anleitung** | Shows the description only. | Song Raten, Montagsmaler |
+| **Zufallsbuchstabe** | Draws a random letter from your list. | Stadt Land Fluss |
+| **Foto raten** | Shows a random photo from your list; reveal text and/or a link. | Wo in Berlin? |
+| **Frage & Antwort** | Shows a random question from your list; reveal the answer. | Quiz |
+| **Sprache raten** | Translates your sentence into one of your languages and reads it aloud. Needs Google Cloud. | Sprache Raten |
+| **Entfernung raten** | Players pick two places, the app calculates the straight-line distance. Needs Google Maps. | Entfernung Raten |
+
+The example content ("Beispielinhalte") recreates the original six categories, including the 16 Berlin photos in `public/img/berlin/`. Your own images can be uploaded in the admin (Vercel Blob) or linked by URL.
+
+## Running it locally
+
+Requires Node.js 22 or later and a Postgres database.
 
 ```bash
 npm install
-cp .env.example .env.local   # optional, see "Google services"
+cp .env.example .env.local   # set DATABASE_URL, ADMIN_PASSWORD, AUTH_SECRET
+npm run db:migrate
 npm run dev
 ```
 
-Then open http://localhost:3000.
+Then open http://localhost:3000, sign in, and create a session.
 
-Or with Docker:
+Or with Docker, which also starts Postgres and runs the migrations:
 
 ```bash
 docker compose -f docker-compose.dev.yml up
 ```
 
-### Google services
+## Hosting on Vercel
 
-Two categories need Google APIs:
+Deploys run from GitHub Actions (`.github/workflows/ci.yml`): every PR from this repository gets a preview deployment, and every push to `main` is checked, migrates the database and goes to production. Vercel's own Git deployments are turned off in `vercel.json`, so nothing deploys twice.
 
-- **Entfernung Raten** uses the Maps JavaScript API and Places API. Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` in `.env.local`. This key is sent to the browser, so restrict it to your domain and to these two APIs in the Google Cloud console.
-- **Sprache Raten** uses Cloud Translation and Cloud Text-to-Speech. Provide Google Cloud credentials, for example with `GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json`.
+One-time setup:
 
-The other categories work without any keys.
+1. **Vercel project:** create a project (no Git connection needed) and note its project ID and your team ID (Project → Settings → General).
+2. **Storage:** in the project's *Storage* tab add a **Neon** Postgres database (sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`) and a **Blob** store (sets `BLOB_STORE_ID`; private stores are fine, the app serves their images to signed-in users).
+3. **Environment variables** in the project: `ADMIN_PASSWORD`, `AUTH_SECRET` (`openssl rand -base64 32`), and optionally `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` and `GOOGLE_CREDENTIALS_JSON`.
+4. **GitHub** (repository → Settings → Secrets and variables → Actions):
+   - secret `VERCEL_TOKEN`: create one at vercel.com/account/tokens
+   - `VERCEL_ORG_ID` (team ID, `team_…`) and `VERCEL_PROJECT_ID` (`prj_…`), as variables or secrets
+   - optional secret `DATABASE_URL`: the database used for migrations. If unset, the workflow uses the production database URL pulled from Vercel, which works unless the variable is marked *sensitive* there.
+5. Push to `main` (or re-run the workflow). Until the secrets exist the deploy jobs are skipped with a notice and CI still passes.
 
-## Customizing
+Previews use the *Preview* environment variables, so point them at a separate Neon branch if you don't want previews to touch the party data. Migrations only run on production deploys.
 
-- **Berlin photos:** add `public/img/berlin/<name>.png` and an entry `"<name>": "<Google Maps link>"` in `app/data/berlin.json`.
-- **Category texts and images:** `app/config/question-config.ts`.
-- **Wheel colors, labels and spin timing:** `app/config/constants.ts` and `app/config/wheel-config.ts`.
+## Google services
+
+- **Entfernung raten** uses the Maps JavaScript API and Places API. Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`. This key is sent to the browser, so restrict it to your domain and to these two APIs in the Google Cloud console.
+- **Sprache raten** uses Cloud Translation and Cloud Text-to-Speech. Set `GOOGLE_CREDENTIALS_JSON` to a service account key (raw JSON or base64), or locally `GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json`.
+
+The other category types work without any keys.
+
+## Database changes
+
+The schema is in `lib/db/schema.ts`. After changing it, run `npm run db:generate` to write a migration to `drizzle/`, commit it, and apply it with `npm run db:migrate` (production runs it on deploy).
