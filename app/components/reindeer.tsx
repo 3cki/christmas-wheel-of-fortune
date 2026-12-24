@@ -1,4 +1,4 @@
-/** A reindeer running to the right. Its legs carry data-leg for the race. */
+/** A reindeer running to the right. Its legs carry data-leg and its nose data-nose for the race. */
 export function Reindeer({ className }: { className?: string }) {
   return (
     <svg viewBox="0 -10 130 120" className={className} aria-hidden>
@@ -20,7 +20,7 @@ export function Reindeer({ className }: { className?: string }) {
       />
       <path d="M82 24Q70 20 70 12 82 12 88 20z" fill="#b57b52" />
       <circle cx={99} cy={28} r={3} fill="#241019" />
-      <circle cx={118} cy={33} r={7} fill="#e6262f" />
+      <circle data-nose cx={118} cy={33} r={7} fill="#e6262f" />
       <path
         d="M90 18Q84 4 88-8M87 2Q78 0 76-8M96 18Q98 4 108-4M100 6Q100-2 96-8"
         fill="none"

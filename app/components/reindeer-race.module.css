@@ -9,16 +9,18 @@
 /* Fills a box on the phone instead. */
 .track.compact {
   inset: 0;
+  --sky: 18%;
+  --deer: 50px;
   --label: 3.6cqw;
   --label-width: 45cqw;
   overflow: hidden;
   transform-origin: 0 0;
-  grid-template-rows: 18%;
+  grid-template-rows: var(--sky);
 }
 
 .compact .line,
 .compact .start {
-  top: 18%;
+  top: var(--sky);
 }
 
 .start {
@@ -54,7 +56,7 @@
 }
 
 .compact .ground {
-  top: 18%;
+  top: var(--sky);
 }
 
 .ground > div {
@@ -122,7 +124,7 @@
 
 .runner svg {
   height: 92cqh;
-  max-height: 160px;
+  max-height: var(--deer, 160px);
   width: auto;
   flex: none;
   overflow: visible;
@@ -135,7 +137,7 @@
   white-space: nowrap;
   color: #fff;
   font-weight: 800;
-  font-size: clamp(12px, min(var(--label, 2cqw), 34cqh), 40px);
+  font-size: clamp(12px, min(var(--label, 2cqw), 34cqh), var(--label-max, 40px));
   line-height: 1.15;
   padding: 0.35em 0.7em;
   border-radius: 10px 10px 18px 10px;
@@ -174,6 +176,19 @@
 /* The end of the race: slow motion, close-up and effects. */
 .duel .runner:not([data-duel]) {
   opacity: 0.35;
+}
+
+.duel [data-duel] [data-nose] {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 6px #e6262f);
+  animation: glow 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  to {
+    transform: scale(1.35);
+  }
 }
 
 .puffs {
@@ -235,6 +250,68 @@
   container-type: size;
 }
 
+/* A duel between lanes that are far apart: each half shows one of the two. */
+.split {
+  position: absolute;
+  /* A little under the bars. */
+  inset: 8.5cqh 0;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 1.6cqh;
+  background: #241019;
+  visibility: hidden;
+}
+
+.half {
+  position: relative;
+  overflow: hidden;
+  background: #efedff;
+}
+
+.track.close {
+  /* Taller than the half, so that the tilt leaves no empty corners. */
+  inset: -10% -2%;
+  transform: rotate(-2deg);
+  transform-origin: 50% 50%;
+  --sky: 28%;
+  --deer: 23cqw;
+  --label: 3.6cqw;
+  --label-max: 72px;
+  --label-width: 42cqw;
+}
+
+.duel .split {
+  visibility: visible;
+  animation: open 0.3s ease-out;
+}
+
+.duel .half {
+  animation: slide 0.45s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.duel .half:last-child {
+  --from: 100%;
+}
+
+@keyframes open {
+  from {
+    background: transparent;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(var(--from, -100%));
+  }
+}
+
+/* On the seam, where it covers neither of the two. */
+.split ~ .banner {
+  top: 50cqh;
+  translate: 0 -50%;
+  font-size: min(6cqw, 7cqh);
+}
+
 /* Bars like in a film, and dark edges. */
 .finale::before,
 .finale::after {
@@ -258,6 +335,34 @@
 .duel .finale::after {
   opacity: 1;
   transform: none;
+}
+
+/* Wind along the track. */
+.streak {
+  position: absolute;
+  left: 100%;
+  width: 26cqw;
+  height: max(0.5cqh, 2px);
+  border-radius: 9px;
+  background: linear-gradient(90deg, #7460ab, transparent);
+  opacity: 0.45;
+  rotate: -3deg;
+  visibility: hidden;
+}
+
+.duel .streak {
+  visibility: visible;
+  animation: streak 0.9s linear infinite backwards;
+}
+
+.won .streak {
+  visibility: hidden;
+}
+
+@keyframes streak {
+  to {
+    transform: translateX(-140cqw);
+  }
 }
 
 .banner {

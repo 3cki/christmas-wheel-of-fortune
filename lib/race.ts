@@ -28,37 +28,59 @@ const smooth = (t: number) => {
   return x * x * (3 - 2 * x);
 };
 
+/** The two of a duel stay close, so the split screen draws their gap larger. */
+export type RaceView = "wide" | "narrow" | "split";
+
 /**
- * The race through a camera that runs along at a steady speed. `width` is the view's, `widest` the widest
- * runner's. Returns how far the camera has moved and where the start line, the
- * finish line and a runner's nose are in the view, in pixels.
+ * Where the runners in front are, 0 to 1, without a jump when the lead changes.
+ * Close to the best one, and exact while everybody is level at the start.
  */
-export function followRace(width: number, widest: number, t: number) {
+function leadAt(covered: number[], t: number): number {
+  const sharp = 60;
+  const best = Math.max(...covered);
+  const sum = covered.reduce((all, c) => all + Math.exp(sharp * (c - best)), 0);
+  return best + (Math.log(sum) / sharp) * smooth(t / 0.25);
+}
+
+/**
+ * The race through a camera that runs along, `width` wide. `widest` is the
+ * widest runner's width, `deer` that of a reindeer. Gaps are drawn smaller than
+ * the track. On a wide view everybody stays visible; a narrow one has the same
+ * gaps in reindeer lengths, so the camera follows those in front and the last
+ * ones may drop out of the picture. Returns how far the camera has moved and
+ * where the start line, the finish line and the noses are in the view.
+ */
+export function followRace(
+  kind: RaceView,
+  { width, widest, deer }: { width: number; widest: number; deer: number },
+  runners: Runner[],
+  t: number
+) {
+  const covered = runners.map((runner) => positionAt(runner, t));
   const room = Math.max(0, width - widest);
   const length = width * 2.2 + 1600;
-  // Gaps are drawn smaller than the track, so that nobody leaves the view.
-  const spread = room * 2.3;
+  const spread = { wide: room * 2.3, narrow: deer * 27, split: deer * 9 }[kind];
   const start = widest;
-  const middle = width - room * 0.25;
+  const middle = width - room * { wide: 0.25, narrow: 0.25, split: 0.4 }[kind];
   const end = width - room * 0.15;
-  /** Where the camera holds a runner of average speed. */
-  const hold =
+  const anchor =
     start + (middle - start) * smooth(t / 0.25) + (end - middle) * smooth((t - 0.85) / 0.15);
+  // `hold` is where the camera has a runner of average speed.
+  const hold = kind === "narrow" ? anchor - (leadAt(covered, t) - t) * spread : anchor;
   const camera = start + length * t - hold;
   return {
     camera,
     startLine: start - camera,
     finishLine: start + length - camera,
-    nose: (covered: number) => hold + (covered - t) * spread,
+    noses: covered.map((c) => hold + (c - t) * spread),
   };
 }
 
 export function planRace(ids: string[], winnerId: string, seed: string): Runner[] {
   const random = randomFrom(seed);
-  // The rival runs next to the winner, so that a close-up can show both.
   const winner = ids.indexOf(winnerId);
-  const neighbours = [winner - 1, winner + 1].filter((i) => winner >= 0 && ids[i]);
-  const rival = neighbours[Math.floor(random() * neighbours.length)];
+  const others = ids.map((_, i) => i).filter((i) => winner >= 0 && i !== winner);
+  const rival = others[Math.floor(random() * others.length)];
   return ids.map((_, i) => {
     const finish = 0.78 + random() * 0.12;
     const early = random();
