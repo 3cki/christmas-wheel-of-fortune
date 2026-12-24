@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { parseCategoryConfig } from "@/lib/game-types";
 import type { RoundView } from "@/app/hooks/use-round";
 import { useSpotSearch } from "@/app/hooks/use-spot-search";
+import { formatClock } from "./geo-clock";
 import { ResultMap, StreetView } from "./geo-maps";
 import { useGameSession } from "./game-context";
 import { GeoRanking, useNameOf } from "./geo-ranking";
@@ -57,17 +58,20 @@ export function GeoContent({ view }: { view: RoundView }) {
           <QRCodeSVG
             value={`${window.location.origin}/look/${session.id}`}
             marginSize={3}
-            title="QR-Code zum Umsehen"
+            title="QR-Code zum Mitraten"
             className="h-auto w-full rounded-2xl"
           />
-          <p className="text-2xl font-bold">Selbst umsehen? Code mit dem Handy scannen.</p>
+          <p className="text-2xl font-bold">Code mit dem Handy scannen, umsehen und tippen.</p>
+          {geo.limitMs > 0 && (
+            <p className="text-2xl">⏱️ Jeder hat {formatClock(geo.limitMs / 1000)} Minuten.</p>
+          )}
         </div>
       </div>
       {/* No names: a missing one would give away who brought the present. */}
       <p className="text-center text-2xl">
         {prompt && <span className="font-bold">{prompt} </span>}
         {count === 0
-          ? "Setzt eure Pins auf der Fernbedienung."
+          ? "Setzt eure Pins auf dem Handy."
           : count === 1
             ? "1 Tipp ist da."
             : `${count} Tipps sind da.`}

@@ -19,6 +19,8 @@ const POLL_MS = 500;
 const REPLAY_GRACE_MS = 3000;
 
 interface LiveGame extends LiveSnapshot {
+  /** Add this to Date.now() for the server's time. */
+  clockOffset: number;
   /** True while the reindeer run on this screen. */
   isSpinning: boolean;
   /** The round command being sent, to show a spinner on its button. */
@@ -84,6 +86,8 @@ export function LiveGameProvider({
 }) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState(initial);
+  // Set by the first poll: `initial` may have been under way for a while.
+  const [clockOffset, setClockOffset] = useState(0);
   const [spinMs, setSpinMs] = useState(() => remainingSpin(initial));
   const [pending, setPending] = useState<LiveCommand["type"] | null>(null);
   const [isOnline, setIsOnline] = useState(true);
@@ -110,6 +114,7 @@ export function LiveGameProvider({
       if (key === shown.current) return;
       shown.current = key;
       setSnapshot(next);
+      setClockOffset(next.now - Date.now());
     },
     [spinDelayMs]
   );
@@ -176,7 +181,8 @@ export function LiveGameProvider({
     (command: LiveCommand) => {
       const isParticipants = isParticipantCommand(command);
       // These don't block the buttons.
-      const isBackground = isParticipants || command.type === "ink";
+      const isBackground =
+        isParticipants || command.type === "ink" || command.type === "startGuess";
       if (isParticipants) {
         // Forget what was shown, so the next snapshot corrects a failed change.
         shown.current = "";
@@ -213,8 +219,8 @@ export function LiveGameProvider({
   );
 
   const value = useMemo(
-    () => ({ ...snapshot, isSpinning: spinMs > 0, pending, isOnline, send }),
-    [snapshot, spinMs, pending, isOnline, send]
+    () => ({ ...snapshot, clockOffset, isSpinning: spinMs > 0, pending, isOnline, send }),
+    [snapshot, clockOffset, spinMs, pending, isOnline, send]
   );
 
   return (

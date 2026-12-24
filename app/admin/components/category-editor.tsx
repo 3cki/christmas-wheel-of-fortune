@@ -403,6 +403,17 @@ function GeoSettings({
           <SelectItem key="random">Irgendwo im Umkreis</SelectItem>
         </Select>
 
+        <Input
+          type="number"
+          label="Zeit zum Tippen in Sekunden"
+          className="max-w-md"
+          min={0}
+          max={3600}
+          value={String(config.timeLimit)}
+          onValueChange={(v) => set({ timeLimit: Number(v) })}
+          description="Für jede Person, ab dem Moment, in dem sie die Karte öffnet. 0 = ohne Zeitlimit."
+        />
+
         <h3 className="font-semibold">Bekannte Orte ({config.places.length})</h3>
         <PlaceList places={config.places} near={config} onChange={(places) => set({ places })} />
 

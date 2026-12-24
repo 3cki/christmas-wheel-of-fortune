@@ -12,22 +12,27 @@ import {
 } from "./game-types";
 import {
   type GeoChoice,
+  type GuessCommand,
   type LiveCommand,
+  type LiveGeo,
   type LivePlace,
   type LiveRound,
   type LiveSnapshot,
   type LiveState,
-  type PublicSpot,
+  type PublicLook,
+  type StartGuessCommand,
+  MORE_TIME_MS,
   NO_GEO,
   type NextSpin,
   RANDOM_SPIN,
+  TIME_UP_GRACE_MS,
   parseLiveState,
   spinCandidates,
 } from "./live";
 import * as santa from "./santa";
 import { translateRandomly } from "./translate";
 
-const { liveStates, participants, sessions } = schema;
+const { categories, liveStates, participants, sessions } = schema;
 
 /** The gift count changed by `delta`. Nobody has fewer than 0 presents. */
 function giftsPlus(delta: number) {
@@ -54,16 +59,60 @@ export async function loadLive(sessionId: string): Promise<LiveSnapshot> {
   };
 }
 
-/** The place of the running "geo" round, or null. Public: it must not give the place away. */
-export async function loadPublicSpot(sessionId: string): Promise<PublicSpot | null> {
-  const [row] = await getDb()
-    .select({ state: liveStates.state })
-    .from(liveStates)
-    .where(eq(liveStates.sessionId, sessionId));
-  const { round } = parseLiveState(row?.state);
-  if (!round?.open || !round.geo.spot) return null;
-  const { pano, heading } = round.geo.spot;
-  return { pano, heading };
+/** What a guest sees. Public: it must not give the place away. */
+export async function loadPublicLook(
+  sessionId: string,
+  participantId: string | null
+): Promise<PublicLook> {
+  const { now, state, participants: people } = await loadLive(sessionId);
+  const look: PublicLook = {
+    now,
+    players: people.map(({ id, name }) => ({ id, name })),
+    round: null,
+  };
+  const { round } = state;
+  if (!round?.open || !round.geo.spot) return look;
+  const [category] = await getDb()
+    .select({ color: categories.color, config: categories.config })
+    .from(categories)
+    .where(eq(categories.id, round.categoryId));
+  if (!category) return look;
+  const { lat, lng, radiusKm } = parseCategoryConfig("geo", category.config);
+  const { draw, clocks, limitMs, spot } = round.geo;
+  look.round = {
+    id: round.id,
+    draw,
+    spot: { pano: spot.pano, heading: spot.heading },
+    // Only their own: a missing one could show who brought the present.
+    endsAt: clocks.find((c) => c.participantId === participantId)?.endsAt ?? null,
+    isTimed: limitMs > 0,
+    showAnswer: round.showAnswer,
+    color: category.color,
+    area: { lat, lng, radiusKm },
+  };
+  return look;
+}
+
+/**
+ * Starts the time of a guest on their own phone, or takes their guess. "notPlaying" is for people who can't win
+ * the present that is up. It must not say why: one of them brought it.
+ */
+export async function guessAsGuest(
+  sessionId: string,
+  command: GuessCommand | StartGuessCommand
+): Promise<"ok" | "closed" | "notPlaying"> {
+  const { state, participants: people } = await loadLive(sessionId);
+  const { round } = state;
+  if (!round?.open || round.id !== command.roundId) return "closed";
+  if (round.geo.draw !== command.draw || !round.geo.spot || round.showAnswer) return "closed";
+  const ids = people.map((p) => p.id);
+  const present = state.santa.phase === "setup" ? null : santa.currentPresent(state.santa);
+  const players = present ? santa.contenders(state.santa.presents, present, ids).ids : ids;
+  if (!players.includes(command.participantId)) return "notPlaying";
+  if (command.type === "startGuess") await startGuess(sessionId, command);
+  else if (isTimeUp(round.geo, command.participantId)) return "closed";
+  else await setGuess(sessionId, command);
+  return "ok";
 }
 
 function randomOf<T>(items: readonly T[]): T {
@@ -349,6 +398,7 @@ async function drawChallenge(
               ...NO_GEO,
               draw: round.geo.draw + 1,
               target: pickTarget(category, current.usedQuestionIds, round.geo.target, choice),
+              limitMs: parseCategoryConfig("geo", category.config).timeLimit * 1000,
             },
             error: "",
           };
@@ -434,16 +484,49 @@ function setSpot(
   });
 }
 
-/** One guess per person; until the solution is shown it can be changed. */
+function isTimeUp({ clocks }: LiveGeo, participantId: string): boolean {
+  const clock = clocks.find((c) => c.participantId === participantId);
+  return clock !== undefined && Date.now() > clock.endsAt + TIME_UP_GRACE_MS;
+}
+
+/** One guess per person; until their time is up or the solution shows, it can be changed. */
 function setGuess(
   sessionId: string,
   { roundId, draw, participantId, lat, lng }: Extract<LiveCommand, { type: "guess" }>
 ): Promise<void> {
   return updateRound(sessionId, roundId, ({ geo, showAnswer }) => {
     if (geo.draw !== draw || !geo.spot || showAnswer) return null;
+    if (isTimeUp(geo, participantId)) return null;
     const guess = { participantId, lat, lng, distance: distanceInMeters(geo.spot, { lat, lng }) };
     const others = geo.guesses.filter((g) => g.participantId !== participantId);
     return { geo: { ...geo, guesses: [...others, guess] } };
+  });
+}
+
+function startGuess(
+  sessionId: string,
+  { roundId, draw, participantId }: StartGuessCommand
+): Promise<void> {
+  return updateRound(sessionId, roundId, ({ geo, showAnswer }) => {
+    if (geo.draw !== draw || !geo.spot || showAnswer || geo.limitMs === 0) return null;
+    if (geo.clocks.some((c) => c.participantId === participantId)) return null;
+    const clock = { participantId, endsAt: Date.now() + geo.limitMs };
+    return { geo: { ...geo, clocks: [...geo.clocks, clock] } };
+  });
+}
+
+function addTime(
+  sessionId: string,
+  { roundId, draw, participantId }: Extract<LiveCommand, { type: "moreTime" }>
+): Promise<void> {
+  return updateRound(sessionId, roundId, ({ geo, showAnswer }) => {
+    if (geo.draw !== draw || showAnswer) return null;
+    const clocks = geo.clocks.map((c) =>
+      participantId === null || c.participantId === participantId
+        ? { ...c, endsAt: Math.max(c.endsAt, Date.now()) + MORE_TIME_MS }
+        : c
+    );
+    return { geo: { ...geo, clocks } };
   });
 }
 
@@ -498,6 +581,10 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
       return setSpot(sessionId, command);
     case "guess":
       return setGuess(sessionId, command);
+    case "startGuess":
+      return startGuess(sessionId, command);
+    case "moreTime":
+      return addTime(sessionId, command);
     case "ink":
       return setInk(sessionId, command);
     case "close":
