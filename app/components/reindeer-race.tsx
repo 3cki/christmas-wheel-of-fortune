@@ -14,9 +14,18 @@ import styles from "./reindeer-race.module.css";
 const REST_MS = 1200;
 
 /** One reindeer per category. The first over the line decides what is played. */
-export default function ReindeerRace({ categories }: { categories: GameCategory[] }) {
-  const { settings } = useGameSession();
-  const { state, isSpinning, pending, send } = useLiveGame();
+export function RaceTrack({
+  categories,
+  isCompact = false,
+  startDelayMs = 0,
+}: {
+  categories: GameCategory[];
+  /** Fills the box around it with bigger names, for the phone. */
+  isCompact?: boolean;
+  /** Holds the start back, to stay behind a screen that hears of it later. */
+  startDelayMs?: number;
+}) {
+  const { state, isSpinning } = useLiveGame();
   const { round } = state;
   const track = useRef<HTMLDivElement>(null);
   /** How far through the race this screen is, 0 to 1. */
@@ -58,14 +67,19 @@ export default function ReindeerRace({ categories }: { categories: GameCategory[
   }, []);
 
   useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!isSpinning || reduced) {
-      progress.current = isSpinning || isOver ? 1 : 0;
-      place.current();
-      return;
-    }
+    progress.current = isOver ? 1 : 0;
+    place.current();
+    if (!isSpinning) return;
     const lanes = track.current;
     const duration = Math.max(spinMs - REST_MS, spinMs / 2);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // No running, only the finish, and not before the other screens show it.
+      const timer = setTimeout(() => {
+        progress.current = 1;
+        place.current();
+      }, startDelayMs + duration);
+      return () => clearTimeout(timer);
+    }
     let start: number | undefined;
     let frame = 0;
     const step = (now: number) => {
@@ -75,35 +89,49 @@ export default function ReindeerRace({ categories }: { categories: GameCategory[
       if (progress.current < 1) frame = requestAnimationFrame(step);
       else lanes?.classList.remove(styles.running);
     };
-    lanes?.classList.add(styles.running);
-    frame = requestAnimationFrame(step);
+    const timer = setTimeout(() => {
+      lanes?.classList.add(styles.running);
+      frame = requestAnimationFrame(step);
+    }, startDelayMs);
     return () => {
+      clearTimeout(timer);
       cancelAnimationFrame(frame);
       lanes?.classList.remove(styles.running);
     };
-  }, [isSpinning, isOver, roundId, spinMs]);
+  }, [isSpinning, isOver, roundId, spinMs, startDelayMs]);
+
+  return (
+    <div ref={track} className={clsx(styles.track, isCompact && styles.compact)}>
+      <div data-line className={styles.line} aria-hidden />
+      {categories.map((c) => (
+        <div key={c.id} className={styles.lane}>
+          <div
+            data-runner
+            className={clsx(
+              styles.runner,
+              isOver && c.id !== winnerId && "opacity-40"
+            )}
+          >
+            <span className={styles.sled} style={{ backgroundColor: c.color }}>
+              {c.label}
+            </span>
+            <Reindeer />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The race on the TV, with the button that starts it. */
+export default function ReindeerRace({ categories }: { categories: GameCategory[] }) {
+  const { settings } = useGameSession();
+  const { state, isSpinning, pending, send } = useLiveGame();
+  const isOver = !isSpinning && state.round?.open === true;
 
   return (
     <>
-      <div ref={track} className={styles.track}>
-        <div data-line className={styles.line} aria-hidden />
-        {categories.map((c) => (
-          <div key={c.id} className={styles.lane}>
-            <div
-              data-runner
-              className={clsx(
-                styles.runner,
-                isOver && c.id !== winnerId && "opacity-40"
-              )}
-            >
-              <span className={styles.sled} style={{ backgroundColor: c.color }}>
-                {c.label}
-              </span>
-              <Reindeer />
-            </div>
-          </div>
-        ))}
-      </div>
+      <RaceTrack categories={categories} />
       <Button
         size="lg"
         className={clsx(

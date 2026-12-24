@@ -24,6 +24,8 @@ export function RemoteControls({ children }: { children: React.ReactNode }) {
   if (panel === "settings") return <SettingsPanel onClose={close} />;
   if (isRoundShown) return children;
   if (panel === "next") return <NextSpinPanel onClose={close} />;
+  // The race gets the whole half.
+  if (isSpinning) return children;
 
   return (
     <div className="flex h-full flex-col gap-2">
@@ -31,7 +33,6 @@ export function RemoteControls({ children }: { children: React.ReactNode }) {
         <Button
           className="h-12 min-w-0 flex-1 justify-start on-sky text-base font-semibold"
           startContent={<AdjustmentsHorizontalIcon className="h-6 w-6 shrink-0" />}
-          isDisabled={isSpinning}
           onPress={() => setPanel("next")}
         >
           <span className="truncate">
