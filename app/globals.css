@@ -21,6 +21,25 @@
   --font-sans: var(--font-grandstander), "Trebuchet MS", sans-serif;
 }
 
+/*
+  On an unfolded iPhone Duo held sideways, the clock sits in a strip at the
+  side. iOS still reports a top inset there, which would only be empty space,
+  so the top counts for nothing once a side inset is wide enough for the clock.
+*/
+:root {
+  --safe-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --safe-top: max(
+    0px,
+    env(safe-area-inset-top, 0px) - 100 * max(0px, var(--safe-side) - 40px)
+  );
+}
+
+/* Keeps a full-screen view clear of the clock and the home bar. */
+@utility safe-area {
+  padding: var(--safe-top) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+
 html {
   width: 100vw;
   margin: 0;

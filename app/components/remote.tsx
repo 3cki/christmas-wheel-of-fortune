@@ -50,7 +50,7 @@ export default function Remote({
     <LiveGameProvider session={session} initial={initial} spinDelayMs={SPIN_DELAY_MS}>
       <Backdrop from={settings.backgroundFrom} to={settings.backgroundTo} />
       <div
-        className="h-dvh touch-manipulation select-none pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+        className="h-dvh touch-manipulation select-none safe-area"
       >
         <Panels />
         <ConnectionNotice />
@@ -65,7 +65,7 @@ function ConnectionNotice() {
   return (
     <p
       role="status"
-      className="fixed inset-x-0 top-[env(safe-area-inset-top)] z-50 bg-danger p-2 text-center text-base text-white"
+      className="fixed inset-x-0 top-(--safe-top) z-50 bg-danger p-2 text-center text-base text-white"
     >
       Keine Verbindung. Neuer Versuch läuft...
     </p>

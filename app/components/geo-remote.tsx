@@ -155,8 +155,8 @@ function CoverCard({
     <div
       className={`on-color inset-0 flex flex-col ${
         isFullScreen
-          ? "fixed z-40 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
-          : "absolute z-10 max-[500px]:fixed max-[500px]:z-40 max-[500px]:pt-[env(safe-area-inset-top)] max-[500px]:pb-[env(safe-area-inset-bottom)]"
+          ? "fixed z-40 safe-area"
+          : "absolute z-10 max-[500px]:fixed max-[500px]:z-40 max-[500px]:safe-area"
       }`}
       style={{ backgroundColor: cardColor(category.color) }}
     >
