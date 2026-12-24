@@ -105,6 +105,9 @@ export default function SessionList({
                   <Button as={Link} href={`/play/${s.id}`} size="sm" color="primary">
                     Spielen
                   </Button>
+                  <Button as={Link} href={`/remote/${s.id}`} size="sm" variant="flat">
+                    Fernbedienung
+                  </Button>
                   <Button as={Link} href={`/admin/sessions/${s.id}`} size="sm" variant="flat">
                     Bearbeiten
                   </Button>

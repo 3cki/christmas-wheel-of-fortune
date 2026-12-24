@@ -1,6 +1,6 @@
 # Dreh am Rad 🎄
 
-A Christmas party game in German. Spin the wheel, play the mini-game it lands on, and hand out gifts to the winners. Built with Next.js, HeroUI, Tailwind, Postgres (Drizzle) and Zustand.
+A Christmas party game in German. Spin the wheel, play the mini-game it lands on, and hand out gifts to the winners. Built with Next.js, HeroUI, Tailwind and Postgres (Drizzle).
 
 Forked from a casino-style wheel of fortune and rebuilt as a party game.
 
@@ -20,6 +20,13 @@ During the game:
 3. Give the winner a gift with **+** in the table.
 
 The fullscreen button in the top right is handy for a TV or projector; the cog opens the session in the admin.
+
+## Playing on a TV with a phone as remote
+
+1. Connect the laptop to the TV, open the site, sign in and press the fullscreen button. Click once anywhere, or the browser may block sound.
+2. On the phone, open `/remote` (for example `https://dreh-am-rad.eckertm.de/remote`) and sign in. It controls the active session; the **Fernbedienung** buttons in the admin open any other one.
+
+The phone spins the wheel, runs the challenge and hands out gifts, and the TV follows within about half a second. The laptop can still control everything too. The layout is made for an unfolded iPhone Duo and works on any phone. Both screens stay awake while the page is open.
 
 ## Category types
 

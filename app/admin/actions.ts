@@ -278,16 +278,6 @@ export async function addParticipantAction(sessionId: string, id: string, name: 
   refresh();
 }
 
-export async function changeGiftsAction(id: string, delta: number) {
-  await requireAdmin();
-  const d = z.number().int().min(-100).max(100).parse(delta);
-  await getDb()
-    .update(participants)
-    .set({ gifts: sql`${participants.gifts} + ${d}` })
-    .where(eq(participants.id, uuid.parse(id)));
-  refresh();
-}
-
 export async function updateParticipantAction(id: string, name: string, gifts: number) {
   await requireAdmin();
   await getDb()

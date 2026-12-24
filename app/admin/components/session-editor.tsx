@@ -72,6 +72,9 @@ export default function SessionEditor({
         <Button as={Link} href={`/play/${session.id}`} color="primary">
           Spielen
         </Button>
+        <Button as={Link} href={`/remote/${session.id}`} variant="flat">
+          Fernbedienung
+        </Button>
       </div>
 
       <Tabs aria-label="Session" variant="underlined" size="lg">
