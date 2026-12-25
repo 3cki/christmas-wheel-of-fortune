@@ -49,62 +49,71 @@ export default function Table() {
         isSpinning && "translate-x-1/4 opacity-0"
       )}
     >
-      <div className="flex gap-4 overflow-y-auto flex-1">
-        {/* Left Column */}
-        <div className="flex-1">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b-2 border-default-200">
-                <th className="text-left py-2 px-2 w-10">#</th>
-                <th className="text-left py-2 px-2">Name</th>
-                <th></th>
-                <th className="text-center py-2 px-2">Geschenke</th>
-                <th className="w-8"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {leftColumn.map((participant, index) => (
-                <ParticipantRow
-                  key={participant.id}
-                  participant={participant}
-                  rank={index + 1}
-                  actions={actions}
-                  {...santaProps(participant.id)}
-                />
-              ))}
-            </tbody>
-          </table>
+      {participants.length === 0 ? (
+        <div className="px-4 py-8 text-center">
+          <p className="text-2xl font-bold">Wer spielt mit?</p>
+          <p className="mt-2 text-lg text-default-600">
+            Gib unten einen Namen ein, um Teilnehmer hinzuzufügen.
+          </p>
         </div>
+      ) : (
+        <div className="flex gap-4 overflow-y-auto flex-1">
+          {/* Left Column */}
+          <div className="flex-1">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b-2 border-default-200">
+                  <th className="text-left py-2 px-2 w-10">#</th>
+                  <th className="text-left py-2 px-2">Name</th>
+                  <th></th>
+                  <th className="text-center py-2 px-2">Geschenke</th>
+                  <th className="w-8"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {leftColumn.map((participant, index) => (
+                  <ParticipantRow
+                    key={participant.id}
+                    participant={participant}
+                    rank={index + 1}
+                    actions={actions}
+                    {...santaProps(participant.id)}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-        {/* Divider */}
-        <div className="w-px bg-default-200" />
+          {/* Divider */}
+          <div className="w-px bg-default-200" />
 
-        {/* Right Column */}
-        <div className="flex-1">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b-2 border-default-200">
-                <th className="text-left py-2 px-2 w-10">#</th>
-                <th className="text-left py-2 px-2">Name</th>
-                <th></th>
-                <th className="text-center py-2 px-2">Geschenke</th>
-                <th className="w-8"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rightColumn.map((participant, index) => (
-                <ParticipantRow
-                  key={participant.id}
-                  participant={participant}
-                  rank={midpoint + index + 1}
-                  actions={actions}
-                  {...santaProps(participant.id)}
-                />
-              ))}
-            </tbody>
-          </table>
+          {/* Right Column */}
+          <div className="flex-1">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b-2 border-default-200">
+                  <th className="text-left py-2 px-2 w-10">#</th>
+                  <th className="text-left py-2 px-2">Name</th>
+                  <th></th>
+                  <th className="text-center py-2 px-2">Geschenke</th>
+                  <th className="w-8"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rightColumn.map((participant, index) => (
+                  <ParticipantRow
+                    key={participant.id}
+                    participant={participant}
+                    rank={midpoint + index + 1}
+                    actions={actions}
+                    {...santaProps(participant.id)}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
       <AddParticipantRow onAdd={add} />
     </div>
   );
