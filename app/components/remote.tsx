@@ -26,9 +26,9 @@ import { cardColor } from "@/lib/card-color";
 import { Backdrop } from "./backdrop";
 import { Reindeer } from "./reindeer";
 import { RaceTrack } from "./reindeer-race";
-import { useSanta } from "@/app/hooks/use-santa";
+import { countLabel, useSanta } from "@/app/hooks/use-santa";
 import { PresentsPanel } from "./presents-panel";
-import { SantaCard, SoleContender, UndoButton } from "./santa-remote";
+import { SantaCard, StackShortcut, UndoButton } from "./santa-remote";
 import { isInvolved } from "@/lib/santa";
 
 /** The TV learns of a spin up to one poll later, so wait that long for it. */
@@ -133,14 +133,22 @@ function SpinPanel() {
   const hasCategories = categories.some((c) => c.enabled);
   // An open round without a card yet: its category is still being loaded.
   const isWaiting = pending === "spin" || state.round?.open === true;
-  const { current, nameOf } = useSanta();
+  const { current, stack, leftForAll, nameOf, numberOf } = useSanta();
 
   return (
     <div className="flex h-full flex-col items-center justify-center-safe gap-3 overflow-y-auto">
-      {current && (
+      {current && stack && (
         <p className="shrink-0 text-center text-xl font-bold text-white">
-          🎁 Geschenk Nr. {current.number}{" "}
-          <span className="font-normal">von {nameOf(current.giverId)}</span>
+          🎅 Stapel für {nameOf(current.recipientId)}{" "}
+          <span className="font-normal">({countLabel(stack.length)})</span>
+        </p>
+      )}
+      {current && !stack && (
+        <p className="shrink-0 text-center text-xl font-bold text-white">
+          🎁 Geschenk Nr. {numberOf(current)}{" "}
+          <span className="font-normal">
+            {leftForAll === 1 ? "(das letzte)" : `(noch ${leftForAll})`}
+          </span>
         </p>
       )}
       <button
@@ -176,7 +184,7 @@ function SpinPanel() {
               : "Rennen starten"}
         </span>
       </button>
-      {!isWaiting && <SoleContender />}
+      {!isWaiting && <StackShortcut />}
       {!isWaiting && <UndoButton />}
     </div>
   );

@@ -6,7 +6,6 @@ import { type GameCategory, type GameParticipant, parseCategoryConfig } from "@/
 import type { GeoChoice, LivePlace, LiveSpot } from "@/lib/live";
 import type { RoundView } from "@/app/hooks/use-round";
 import { useCountdown } from "@/app/hooks/use-countdown";
-import { useSanta } from "@/app/hooks/use-santa";
 import { GeoClock } from "./geo-clock";
 import { BIG_BUTTON, CoverCard, GuessCard } from "./geo-guess-card";
 import { ResultMap } from "./geo-maps";
@@ -24,7 +23,6 @@ const CHOICE_BUTTON = "h-12 min-w-24 flex-1 px-2 text-base";
  */
 export function GeoSummary({ view }: { view: RoundView }) {
   const { participants, send, pending } = useLiveGame();
-  const santa = useSanta();
   const [player, setPlayer] = useState<GameParticipant | null>(null);
   const { round } = view;
   const { geo } = round;
@@ -50,16 +48,14 @@ export function GeoSummary({ view }: { view: RoundView }) {
     return <PlayerGuess view={view} spot={geo.spot} player={player} onDone={() => setPlayer(null)} />;
   }
 
-  // Only those who can win the present that is up.
-  const players = santa.current ? santa.contenders : participants;
-  if (players.length === 0) {
+  if (participants.length === 0) {
     return <p className="my-auto text-lg">Trage zuerst Teilnehmer ein.</p>;
   }
   return (
     <>
       <p className="text-lg">Wer tippt? Name antippen und Pin setzen.</p>
       <div className="grid w-full grid-cols-2 gap-2">
-        {players.map((p) => {
+        {participants.map((p) => {
           const endsAt = geo.clocks.find((c) => c.participantId === p.id)?.endsAt ?? null;
           const hasGuessed = geo.guesses.some((g) => g.participantId === p.id);
           return (

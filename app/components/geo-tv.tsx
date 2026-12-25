@@ -67,7 +67,7 @@ export function GeoContent({ view }: { view: RoundView }) {
           )}
         </div>
       </div>
-      {/* No names: a missing one would give away who brought the present. */}
+      {/* No names, only how many. */}
       <p className="text-center text-2xl">
         {prompt && <span className="font-bold">{prompt} </span>}
         {count === 0

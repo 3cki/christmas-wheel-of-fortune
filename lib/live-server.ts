@@ -83,7 +83,7 @@ export async function loadPublicLook(
     id: round.id,
     draw,
     spot: { pano: spot.pano, heading: spot.heading },
-    // Only their own: a missing one could show who brought the present.
+    // Only their own time.
     endsAt: clocks.find((c) => c.participantId === participantId)?.endsAt ?? null,
     isTimed: limitMs > 0,
     showAnswer: round.showAnswer,
@@ -94,8 +94,8 @@ export async function loadPublicLook(
 }
 
 /**
- * Starts the time of a guest on their own phone, or takes their guess. "notPlaying" is for people who can't win
- * the present that is up. It must not say why: one of them brought it.
+ * Starts the time of a guest on their own phone, or takes their guess.
+ * "notPlaying" is for people who were taken off the list meanwhile.
  */
 export async function guessAsGuest(
   sessionId: string,
@@ -105,10 +105,7 @@ export async function guessAsGuest(
   const { round } = state;
   if (!round?.open || round.id !== command.roundId) return "closed";
   if (round.geo.draw !== command.draw || !round.geo.spot || round.showAnswer) return "closed";
-  const ids = people.map((p) => p.id);
-  const present = state.santa.phase === "setup" ? null : santa.currentPresent(state.santa);
-  const players = present ? santa.contenders(state.santa.presents, present, ids).ids : ids;
-  if (!players.includes(command.participantId)) return "notPlaying";
+  if (!people.some((p) => p.id === command.participantId)) return "notPlaying";
   if (command.type === "startGuess") await startGuess(sessionId, command);
   else if (isTimeUp(round.geo, command.participantId)) return "closed";
   else await setGuess(sessionId, command);
@@ -229,13 +226,9 @@ function finishGifts(sessionId: string, roundId: string): Promise<void> {
   });
 }
 
-/** While presents are handed out, only the one that is up can be spun for. */
-function canSpin({ round, santa: { phase, ...rest } }: LiveState): boolean {
-  if (round?.open) return false;
-  if (phase === "present") {
-    return santa.currentPresent({ phase, ...rest })?.recipientId === null;
-  }
-  return phase === "setup" || phase === "done";
+/** Not while a present waits for its winner, or a stack to be handed over. */
+function canSpin({ round, santa: { phase } }: LiveState): boolean {
+  return !round?.open && phase !== "award" && phase !== "result";
 }
 
 function startRound(session: GameSession, next: NextSpin): LiveRound | null {
@@ -631,6 +624,8 @@ export async function runCommand(sessionId: string, command: LiveCommand): Promi
         (state, people) => santa.addPresent(state, command, people),
         { duringRound: true }
       );
+    case "setPresentCount":
+      return updateSanta(sessionId, (state) => santa.setCount(state, command.count));
     case "removePresent":
       return updateSanta(sessionId, (state) => santa.removePresent(state, command.presentId));
     case "startPresents":
