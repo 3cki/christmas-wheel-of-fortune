@@ -13,7 +13,7 @@ export function SantaBanner() {
   if (!isRunning) return null;
 
   return (
-    <div className="mr-auto flex min-w-0 items-center gap-6 rounded-2xl bg-white px-6 py-3 shadow-xl">
+    <div className="flex min-w-0 items-center gap-6 rounded-2xl bg-white px-6 py-3 shadow-xl">
       <p className="text-4xl font-bold whitespace-nowrap">
         {phase === "done"
           ? "🎄 Alle Geschenke sind verteilt!"

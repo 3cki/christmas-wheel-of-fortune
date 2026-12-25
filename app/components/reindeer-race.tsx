@@ -412,32 +412,29 @@ export function RaceTrack({
   );
 }
 
-/** The race on the TV, with the button that starts it. */
-export default function ReindeerRace({ categories }: { categories: GameCategory[] }) {
+/** Starts the race. Sits in the TV's header, clear of the scenery. */
+export function RaceButton() {
   const { settings } = useGameSession();
   const { state, isSpinning, pending, send } = useLiveGame();
   const isOver = !isSpinning && state.round?.open === true;
 
   return (
-    <>
-      <RaceTrack categories={categories} />
-      <Button
-        size="lg"
-        className={clsx(
-          "on-sky absolute bottom-[calc(74%+1.5rem)] left-8 h-20 px-8 text-3xl transition-opacity",
-          (isSpinning || isOver) && "pointer-events-none opacity-0"
-        )}
-        startContent={
-          settings.spinImageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img alt="" src={settings.spinImageUrl} className="h-16 w-auto object-contain" />
-          )
-        }
-        isDisabled={isSpinning || isOver || pending !== null}
-        onPress={() => send({ type: "spin" })}
-      >
-        Rennen starten
-      </Button>
-    </>
+    <Button
+      size="lg"
+      className={clsx(
+        "on-sky h-16 shrink-0 px-8 text-3xl transition-opacity",
+        (isSpinning || isOver) && "pointer-events-none opacity-0"
+      )}
+      startContent={
+        settings.spinImageUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img alt="" src={settings.spinImageUrl} className="h-12 w-auto object-contain" />
+        )
+      }
+      isDisabled={isSpinning || isOver || pending !== null}
+      onPress={() => send({ type: "spin" })}
+    >
+      Rennen starten
+    </Button>
   );
 }

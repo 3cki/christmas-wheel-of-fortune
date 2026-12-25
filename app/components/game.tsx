@@ -16,7 +16,7 @@ import { LiveGameProvider } from "./live-game";
 
 import Table from "./table";
 import { Backdrop } from "./backdrop";
-import ReindeerRace from "./reindeer-race";
+import { RaceButton, RaceTrack } from "./reindeer-race";
 import QuestionModal from "./question-modal";
 import InfoModal from "./info-modal";
 import { SantaBanner, SantaModal } from "./santa-screen";
@@ -42,7 +42,10 @@ export default function Game({
         <div data-stage className="relative h-screen origin-top-left overflow-hidden">
           <Backdrop horizon="track" from={settings.backgroundFrom} to={settings.backgroundTo} />
           <header className="relative z-10 w-full flex items-center justify-end gap-4 p-4">
-            <SantaBanner />
+            <div className="mr-auto flex min-w-0 items-center gap-4">
+              <SantaBanner />
+              {categories.length > 0 && <RaceButton />}
+            </div>
             <Button
               as={Link}
               href={`/admin/sessions/${session.id}`}
@@ -69,7 +72,7 @@ export default function Game({
 
           <main>
             {categories.length > 0 ? (
-              <ReindeerRace categories={categories} />
+              <RaceTrack categories={categories} />
             ) : (
               <p className="absolute top-1/2 left-0 w-1/2 p-8 text-center text-2xl">
                 Diese Session hat noch keine aktiven Kategorien.{" "}
