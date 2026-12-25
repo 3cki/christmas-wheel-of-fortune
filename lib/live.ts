@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MAX_STROKES, NO_DRAWING, drawingSchema, sheetSchema, strokeSchema } from "./draw";
 import type { GameCategory, GameParticipant } from "./game-types";
-import { santaSchema } from "./santa";
+import { MAX_PRESENTS, santaSchema } from "./santa";
 
 // The running game, shared by every screen that has the session open (TV and
 // remote control). The server owns it: screens send commands to
@@ -256,9 +256,12 @@ export const liveCommandSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("addPresent"),
     id: presentId,
-    number: z.number().int().min(1).max(9999),
     giverId: participantId.nullable(),
-    recipientId: participantId.nullable(),
+    recipientId: participantId,
+  }),
+  z.object({
+    type: z.literal("setPresentCount"),
+    count: z.number().int().min(0).max(MAX_PRESENTS),
   }),
   z.object({ type: z.literal("removePresent"), presentId }),
   z.object({ type: z.literal("startPresents") }),

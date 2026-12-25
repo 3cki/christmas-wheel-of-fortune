@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { Button } from "@heroui/react";
-import { type SantaView, useSanta } from "@/app/hooks/use-santa";
+import { type SantaView, countLabel, useSanta } from "@/app/hooks/use-santa";
 import { PRESENT_COLOR } from "@/lib/card-color";
 import { useLiveGame } from "./live-game";
 import { BaseModal } from "./ui/base-modal";
 
 /** On the TV, above the track: which present is being played for. */
 export function SantaBanner() {
-  const { isRunning, phase, current, last, remaining, nameOf } = useSanta();
+  const { isRunning, phase, current, last, leftForAll, nameOf, numberOf, handoutLabel } = useSanta();
   if (!isRunning) return null;
 
   return (
@@ -17,27 +17,28 @@ export function SantaBanner() {
       <p className="text-4xl font-bold whitespace-nowrap">
         {phase === "done"
           ? "🎄 Alle Geschenke sind verteilt!"
-          : current && `🎁 Geschenk Nr. ${current.number}`}
+          : current &&
+            (current.recipientId
+              ? `🎅 Stapel für ${nameOf(current.recipientId)}`
+              : `🎁 Geschenk Nr. ${numberOf(current)}`)}
       </p>
       <div className="min-w-0 text-lg text-default-600">
-        {remaining > 0 && <p>{remaining === 1 ? "Das letzte!" : `Noch ${remaining} Geschenke`}</p>}
-        {last && (
-          <p className="truncate">
-            Zuletzt: Nr. {last.number} für {nameOf(last.receiverId)}
-          </p>
+        {leftForAll > 0 && (
+          <p>{leftForAll === 1 ? "Das letzte!" : `Noch ${leftForAll} Geschenke`}</p>
         )}
+        {last && <p className="truncate">Zuletzt: {handoutLabel(last)}</p>}
       </div>
     </div>
   );
 }
 
 const TITLES: Record<SantaView["step"], string> = {
-  delivery: "Sonderlieferung!",
+  delivery: "Bescherung!",
   award: "Wer hat gewonnen?",
   result: "Gewonnen!",
 };
 
-/** On the TV: deliveries, the question who won, and the winner. */
+/** On the TV: someone's stack, the question who won, and the winner. */
 export function SantaModal() {
   const { view } = useSanta();
 
@@ -61,9 +62,10 @@ export function SantaModal() {
   );
 }
 
-function SantaModalContent({ view: { step, present } }: { view: SantaView }) {
-  const { nameOf, isOpenRound } = useSanta();
-  const label = `Geschenk Nr. ${present.number}`;
+function SantaModalContent({ view }: { view: SantaView }) {
+  const { step, present } = view;
+  const { nameOf, numberOf } = useSanta();
+  const label = `Geschenk Nr. ${numberOf(present)}`;
 
   return (
     <div className="flex flex-col items-center gap-6 py-8 text-center">
@@ -71,21 +73,14 @@ function SantaModalContent({ view: { step, present } }: { view: SantaView }) {
         {step === "delivery" ? "🎅" : step === "award" ? "🎁" : "🎉"}
       </p>
       {step === "award" ? (
-        <>
-          <p className="text-5xl font-bold text-primary">{label}</p>
-          <p className="text-2xl text-default-500">
-            {isOpenRound
-              ? "Offene Runde: Alle Mitspieler können gewinnen, auch ohne 🎟️."
-              : "Gewinnen kann, wer noch ein 🎟️ hat."}
-          </p>
-        </>
+        <p className="text-5xl font-bold text-primary">{label}</p>
       ) : (
         <>
           <p className="text-7xl font-bold text-primary">
             {nameOf(step === "delivery" ? present.recipientId : present.receiverId)}
           </p>
           <p className="text-3xl">
-            {step === "delivery" ? `${label} ist für dich!` : `bekommt ${label}`}
+            bekommt {view.step === "delivery" ? countLabel(view.stack.length) : label}
           </p>
         </>
       )}
@@ -94,10 +89,8 @@ function SantaModalContent({ view: { step, present } }: { view: SantaView }) {
 }
 
 function SantaModalActions({ view: { step, present } }: { view: SantaView }) {
-  const { contenders } = useSanta();
-  const { send, pending } = useLiveGame();
-  // The names give away who brought the present, so they stay hidden on the TV
-  // unless the winner is picked here instead of on the phone.
+  const { participants, send, pending } = useLiveGame();
+  // Usually the winner is picked on the phone.
   const [isPicking, setIsPicking] = useState(false);
   const isBusy = pending !== null;
   const presentId = present.id;
@@ -122,7 +115,7 @@ function SantaModalActions({ view: { step, present } }: { view: SantaView }) {
         Niemand, neue Aufgabe
       </Button>
       {isPicking ? (
-        contenders.map((p) => (
+        participants.map((p) => (
           <Button
             key={p.id}
             color="primary"

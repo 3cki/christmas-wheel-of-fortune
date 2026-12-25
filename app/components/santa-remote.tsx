@@ -2,9 +2,8 @@
 
 import { Button } from "@heroui/react";
 import { ArrowUturnLeftIcon } from "@heroicons/react/24/solid";
-import { type SantaView, useSanta } from "@/app/hooks/use-santa";
+import { type SantaView, countLabel, useSanta } from "@/app/hooks/use-santa";
 import { rankGuesses } from "@/lib/geo";
-import { winsLeft } from "@/lib/santa";
 import { PRESENT_COLOR, cardColor } from "@/lib/card-color";
 import { useLiveGame } from "./live-game";
 
@@ -12,7 +11,7 @@ const BIG_BUTTON = "h-14 flex-1 text-base font-semibold";
 
 /** Takes the last handout back, for a slip of the finger. */
 export function UndoButton() {
-  const { last, nameOf } = useSanta();
+  const { last, handoutLabel } = useSanta();
   const { send, pending } = useLiveGame();
   if (!last) return null;
   return (
@@ -24,34 +23,34 @@ export function UndoButton() {
       onPress={() => send({ type: "undoHandout", presentId: last.id })}
     >
       <span className="truncate">
-        Zurück: Nr. {last.number} für {nameOf(last.receiverId)}
+        Zurück: {handoutLabel(last)}
       </span>
     </Button>
   );
 }
 
-/** With one person left who can win, the present can go to them right away. */
-export function SoleContender() {
-  const { phase, current, contenders } = useSanta();
+/** Hands over the stack that is up without a challenge. */
+export function StackShortcut() {
+  const { phase, current, stack } = useSanta();
   const { send, pending } = useLiveGame();
-  if (phase !== "present" || !current || contenders.length !== 1) return null;
-  const [person] = contenders;
+  if (phase !== "present" || !current || !stack) return null;
   return (
     <Button
-      color="primary"
-      className="h-12 max-w-full shrink-0 text-base font-semibold"
+      variant="flat"
+      className="on-sky h-11 shrink-0 text-base"
       isDisabled={pending !== null}
-      onPress={() => send({ type: "award", presentId: current.id, winnerId: person.id })}
+      onPress={() => send({ type: "deliver", presentId: current.id })}
     >
-      <span className="truncate">Direkt an {person.name}</span>
+      Ohne Aufgabe übergeben
     </Button>
   );
 }
 
-/** On the phone: hand over a delivery, pick the winner, go on. */
-export function SantaCard({ view: { step, present } }: { view: SantaView }) {
-  const { nameOf, contenders, presents, isOpenRound } = useSanta();
-  const { state, send, pending } = useLiveGame();
+/** On the phone: hand over a stack, pick the winner, go on. */
+export function SantaCard({ view }: { view: SantaView }) {
+  const { step, present } = view;
+  const { nameOf, numberOf } = useSanta();
+  const { state, participants, send, pending } = useLiveGame();
   // After a "geo" round the closest guess stands out. The host still decides.
   const closestId = state.round && rankGuesses(state.round.geo).at(0)?.participantId;
   const isBusy = pending !== null;
@@ -64,20 +63,15 @@ export function SantaCard({ view: { step, present } }: { view: SantaView }) {
       style={{ backgroundColor: cardColor(PRESENT_COLOR) }}
     >
       <h1 className="shrink-0 px-4 pt-3 text-2xl font-extrabold">
-        {step === "delivery" && "🎅 Sonderlieferung"}
-        {step === "award" && `Wer gewinnt Nr. ${present.number}?`}
+        {step === "delivery" && "🎅 Bescherung"}
+        {step === "award" && `Wer gewinnt Nr. ${numberOf(present)}?`}
         {step === "result" && "🎉 Gewonnen"}
       </h1>
 
       {step === "award" ? (
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
-          {isOpenRound && (
-            <p className="pb-2 text-center text-base text-default-500">
-              Offene Runde: alle außer {nameOf(present.giverId)}
-            </p>
-          )}
           <div className="grid grid-cols-2 gap-2">
-            {contenders.map((p) => (
+            {participants.map((p) => (
               <Button
                 key={p.id}
                 color="primary"
@@ -89,11 +83,7 @@ export function SantaCard({ view: { step, present } }: { view: SantaView }) {
                   {p.id === closestId && "📍 "}
                   {p.name}
                 </span>
-                {!isOpenRound && (
-                  <span className="shrink-0 text-base font-normal">
-                    🎟️{winsLeft(presents, p.id)}
-                  </span>
-                )}
+                <span className="shrink-0 text-base font-normal">🎁 {p.gifts}</span>
               </Button>
             ))}
           </div>
@@ -101,15 +91,26 @@ export function SantaCard({ view: { step, present } }: { view: SantaView }) {
       ) : (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 overflow-y-auto p-4 text-center">
           <p className="text-4xl font-bold text-primary">{receiver}</p>
-          <p className="text-xl">Geschenk Nr. {present.number}</p>
-          {present.giverId && (
-            <p className="text-lg text-default-500">von {nameOf(present.giverId)}</p>
-          )}
+          <p className="text-xl">
+            {view.step === "delivery"
+              ? countLabel(view.stack.length)
+              : `Geschenk Nr. ${numberOf(present)}`}
+          </p>
           <UndoButton />
         </div>
       )}
 
       <div className="flex shrink-0 gap-2 p-3">
+        {step !== "result" && (
+          <Button
+            className={BIG_BUTTON}
+            isLoading={pending === "award"}
+            isDisabled={isBusy}
+            onPress={() => send({ type: "award", presentId, winnerId: null })}
+          >
+            {step === "award" ? "Niemand, neue Aufgabe" : "Neue Aufgabe"}
+          </Button>
+        )}
         {step === "delivery" && (
           <Button
             color="primary"
@@ -119,16 +120,6 @@ export function SantaCard({ view: { step, present } }: { view: SantaView }) {
             onPress={() => send({ type: "deliver", presentId })}
           >
             Übergeben, weiter
-          </Button>
-        )}
-        {step === "award" && (
-          <Button
-            className={BIG_BUTTON}
-            isLoading={pending === "award"}
-            isDisabled={isBusy}
-            onPress={() => send({ type: "award", presentId, winnerId: null })}
-          >
-            Niemand, neue Aufgabe
           </Button>
         )}
         {step === "result" && (

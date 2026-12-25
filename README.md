@@ -32,25 +32,13 @@ The phone starts the race, runs the challenge and asks after each one who got a 
 
 Optional, and run from the **Geschenke** tab on the phone. Without any presents checked in, the game works as described above.
 
-1. **Check in:** put a numbered sticker on every present and enter who brought it and, if there is one, the name on it. New people can be added on the spot. Late arrivals can be checked in at any time.
-2. **Bescherung starten:** the app says which present is next, on the TV and the phone.
-   - **Without a name:** run the race and play for it, then tap who won. If nobody did, race again for the same present. Everyone can win as many presents as they brought without a name (the 🎟️ count), but never their own. People who brought none don't play.
-   - **With a name:** a *Sonderlieferung*, handed over without a challenge. These are spread over the evening.
-3. **Zurück** takes back the last handout, **Von vorn beginnen** takes back all of them and keeps the list of presents, for a rehearsal.
+1. **Check in:** set how many presents without a name there are (nobody has to say who brought them), and enter each present with a name on: for whom, and optionally from whom. New people can be added on the spot.
+2. **Bescherung starten:**
+   - **First the presents without a name:** run the race and play for one, then tap who won. Everyone on the list can win, as often as they like. If nobody did, race again for the same present. The top of the TV shows its number and how many of these are left.
+   - **Then the presents with a name, one stack per person:** one race and one challenge for that person, then they get their whole stack at once (or tap *Ohne Aufgabe übergeben*). The stacks come in the order they were first entered.
+3. **Zurück** takes back the last handout (a whole stack counts as one), **Von vorn beginnen** takes back all of them and keeps the presents, for a rehearsal.
 
-The app chooses the order so that nobody ends up with only their own present left to win. If one person brought more than half of the presents without a name, the last of those are open rounds for all other players.
-
-## Secret Santa: handing out presents
-
-Optional, and run from the **Geschenke** tab on the phone. Without any presents checked in, the game works as described above.
-
-1. **Check in:** put a numbered sticker on every present and enter who brought it and, if there is one, the name on it. New people can be added on the spot. Late arrivals can be checked in at any time.
-2. **Bescherung starten:** the app says which present is next, on the TV and the phone.
-   - **Without a name:** spin and play for it, then tap who won. If nobody did, spin again for the same present. Everyone can win as many presents as they brought without a name (the 🎟️ count), but never their own. People who brought none don't play.
-   - **With a name:** a *Sonderlieferung*, handed over without a spin. These are spread over the evening.
-3. **Zurück** takes back the last handout, **Von vorn beginnen** takes back all of them and keeps the list of presents, for a rehearsal.
-
-The app chooses the order so that nobody ends up with only their own present left to win. If one person brought more than half of the presents without a name, the last of those are open rounds for all other players.
+Late arrivals can be added between two rounds.
 
 ## Category types
 
