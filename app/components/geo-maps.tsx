@@ -132,8 +132,16 @@ export function GuessMap({
   return <div ref={elementRef} className="h-full w-full" />;
 }
 
-/** The solution, with a line to every guess. */
-export function ResultMap({ geo, nameOf }: { geo: LiveGeo; nameOf: (id: string) => string }) {
+/** The solution, with a line to every guess. A preview can't be moved, so the page still scrolls. */
+export function ResultMap({
+  geo,
+  nameOf,
+  isPreview = false,
+}: {
+  geo: LiveGeo;
+  nameOf: (id: string) => string;
+  isPreview?: boolean;
+}) {
   const elementRef = useRef<HTMLDivElement>(null);
   // As text, so that a new snapshot with the same guesses doesn't redraw the map.
   const drawing = JSON.stringify({
@@ -154,6 +162,7 @@ export function ResultMap({ geo, nameOf }: { geo: LiveGeo; nameOf: (id: string) 
     if (!element || !spot) return;
 
     const map = createMap(element);
+    if (isPreview) map.setOptions({ zoomControl: false });
     const bounds = new google.maps.LatLngBounds(spot);
     for (const { name, color, position } of guesses) {
       bounds.extend(position);
@@ -193,7 +202,13 @@ export function ResultMap({ geo, nameOf }: { geo: LiveGeo; nameOf: (id: string) 
       google.maps.event.clearInstanceListeners(map);
       element.replaceChildren();
     };
-  }, [drawing]);
+  }, [drawing, isPreview]);
 
-  return <div ref={elementRef} className="h-full w-full overflow-hidden rounded-xl" />;
+  return (
+    <div
+      ref={elementRef}
+      inert={isPreview}
+      className={`isolate h-full w-full overflow-hidden rounded-xl ${isPreview ? "pointer-events-none" : ""}`}
+    />
+  );
 }

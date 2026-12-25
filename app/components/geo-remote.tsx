@@ -9,7 +9,8 @@ import { useCountdown } from "@/app/hooks/use-countdown";
 import { useSanta } from "@/app/hooks/use-santa";
 import { GeoClock } from "./geo-clock";
 import { BIG_BUTTON, CoverCard, GuessCard } from "./geo-guess-card";
-import { GeoRanking } from "./geo-ranking";
+import { ResultMap } from "./geo-maps";
+import { GeoRanking, useNameOf } from "./geo-ranking";
 import { useLiveGame } from "./live-game";
 import { useGoogleMapsLoaded } from "./providers/google-maps-provider";
 import { PlacesAutocomplete } from "./ui/places-autocomplete";
@@ -40,7 +41,7 @@ export function GeoSummary({ view }: { view: RoundView }) {
   if (round.showAnswer) {
     return (
       <>
-        <GeoRanking geo={geo} className="text-xl" />
+        <Solution view={view} spot={geo.spot} />
         <PlaceChooser view={view} />
       </>
     );
@@ -97,6 +98,51 @@ export function GeoSummary({ view }: { view: RoundView }) {
 function PlayerClock({ endsAt }: { endsAt: number | null }) {
   const { clockOffset } = useLiveGame();
   return <GeoClock left={useCountdown(endsAt, clockOffset)} className="shrink-0 text-base" />;
+}
+
+/** The map with the place and every pin, as on the TV, and who was closest. */
+function Solution({ view: { round, category }, spot }: { view: RoundView; spot: LiveSpot }) {
+  const isLoaded = useGoogleMapsLoaded();
+  const nameOf = useNameOf();
+  const [isLarge, setIsLarge] = useState(false);
+  const { geo } = round;
+  const map = isLoaded ? (
+    <ResultMap geo={geo} nameOf={nameOf} isPreview={!isLarge} />
+  ) : (
+    <p className="p-4 text-lg">Lade Google Maps...</p>
+  );
+
+  if (isLarge) {
+    return (
+      <CoverCard
+        color={category.color}
+        title={spot.label ? `📍 ${spot.label}` : "Lösung"}
+        isFullScreen
+        footer={
+          <Button className={BIG_BUTTON} onPress={() => setIsLarge(false)}>
+            Zurück
+          </Button>
+        }
+      >
+        {map}
+      </CoverCard>
+    );
+  }
+  return (
+    <>
+      {spot.label && <p className="text-lg font-bold">📍 {spot.label}</p>}
+      <div className="relative h-60 w-full shrink-0">
+        {map}
+        <Button
+          className="absolute top-2 right-2 z-10 h-11 text-base shadow-md"
+          onPress={() => setIsLarge(true)}
+        >
+          Karte groß
+        </Button>
+      </div>
+      <GeoRanking geo={geo} className="text-xl" />
+    </>
+  );
 }
 
 /** The map for one player. Their time runs from the first time it opens. */
